@@ -1,3 +1,5 @@
 .idea
 .djangoTaskVenv
 .env
+__pycache__/
+*.pyc
