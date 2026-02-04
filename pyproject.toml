@@ -1,0 +1,34 @@
+[tool.ruff]
+target-version = "py313"
+
+include = ["*.py"]
+
+line-length = 120
+
+fix = true
+
+show-fixes = true
+
+[tool.ruff.lint]
+select = [
+    "E", # PEP8 ошибки
+    "W", # PEP8 предупреждения
+    "F", # ошибки логики
+    "I", # порядок импортов
+    "Q", # кавычки
+
+    "B", # потенциальные баги
+    "S", # безопасность
+
+    "C90", # сложность кода
+    "UP", # автообновление до более современных стандартов
+    "RUF", # ruff правила
+
+    "N", # PEP8 имена
+
+    "T", # flake8-todos
+
+    "DJ", # flake8-django
+]
+
+fixable = ["I", "UP", "RUF", "E", "W", "F", "Q"]
