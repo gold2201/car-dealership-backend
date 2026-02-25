@@ -20,13 +20,17 @@ class IsOwner(BasePermission):
     def has_object_permission(self, request, view, obj):
         return obj.owner_id == request.user.id
 
+class IsEmailVerified(BasePermission):
+    message = "User is not active (email not verified)."
+
+    def has_permission(self, request, view):
+        return request.user and request.user.email_verified
+
 class IsCustomer(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.CUSTOMER,)
 
-
 class IsDealership(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.DEALERSHIP,)
-
 
 class IsSupplier(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.SUPPLIER,)
@@ -36,3 +40,4 @@ class IsSupplierOrDealership(HasRole):
 
 class IsCustomerOrDealership(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.CUSTOMER,UserRole.DEALERSHIP)
+

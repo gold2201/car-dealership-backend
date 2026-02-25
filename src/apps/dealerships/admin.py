@@ -42,7 +42,7 @@ class DealershipProfileAdmin(admin.ModelAdmin):
 
 @admin.register(DealershipCarStock)
 class DealershipCarStockAdmin(admin.ModelAdmin):
-    list_display = ("dealership", "car_model", "quantity")
+    list_display = ("dealership", "car_model", "quantity_available", "price")
     list_filter = ("dealership", "car_model")
     search_fields = ("DealershipProfile__name","DealershipProfile__user__email")
     autocomplete_fields = ("dealership", "car_model")

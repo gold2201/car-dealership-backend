@@ -49,7 +49,7 @@ class CarModelReadSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-class CarModelFilterSerializer(serializers.ModelSerializer):
+class CarModelFilterSerializer(serializers.Serializer):
     brand = serializers.CharField(required=False)
     name = serializers.CharField(required=False)
     year = serializers.DateField(required=False)

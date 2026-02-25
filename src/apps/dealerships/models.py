@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django_countries.fields import CountryField
 
@@ -12,7 +14,7 @@ class DealershipProfile(BaseModel):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="dealership_profile")
     name = models.CharField(max_length=50)
     location = CountryField()
-    balance = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+    balance = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
 
     def __str__(self):
         return self.name
@@ -20,10 +22,11 @@ class DealershipProfile(BaseModel):
 class DealershipCarStock(BaseModel):
     dealership = models.ForeignKey(DealershipProfile, on_delete=models.CASCADE, related_name="car_stock")
     car_model = models.ForeignKey("catalog.CarModel", on_delete=models.CASCADE)
-    quantity = models.PositiveIntegerField(default=0)
+    quantity_available = models.PositiveIntegerField(default=0)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
 
     def __str__(self):
-        return f"{self.dealership.name} has {self.quantity} {self.car_model}"
+        return f"{self.dealership.name} has {self.quantity_available} {self.car_model}"
 
 class DealershipPreferredCharacteristic(BaseModel):
     dealership = models.ForeignKey(DealershipProfile, on_delete=models.CASCADE, related_name="preferred_characteristic")

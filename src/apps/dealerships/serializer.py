@@ -38,7 +38,7 @@ class DealershipCarWriteStockSerializer(serializer_mixins.ProfileRelatedCreateMi
 
     class Meta:
         model = DealershipCarStock
-        fields = ("car_model", "quantity")
+        fields = ("car_model", "quantity_available", "price")
 
     def validate_quantity(self, value):
         if value < 0:
@@ -50,7 +50,7 @@ class DealershipCarReadStockSerializer(serializers.ModelSerializer):
     car_model = CarModelReadSerializer()
     class Meta:
         model = DealershipCarStock
-        fields = ("id", "car_model", "quantity", "updated_at", "created_at")
+        fields = ("id", "car_model", "quantity_available", "updated_at", "created_at", "price")
         read_only_fields = fields
 
 class DealershipPreferredCharacteristicWriteSerializer(

@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django_countries.fields import CountryField
 
@@ -10,7 +12,7 @@ class SupplierProfile(BaseModel):
     name = models.CharField(max_length=120)
     founded_year = models.PositiveSmallIntegerField(blank=True, null=True)
     country = CountryField()
-    balance = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
+    balance = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
 
     def __str__(self):
         return self.name

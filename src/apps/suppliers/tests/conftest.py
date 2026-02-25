@@ -28,14 +28,11 @@ def user(db):
     return User.objects.create(
         email=fake.email(),
         password="strong_password",
+        email_verified=True,
     )
 
 @pytest.fixture
-def supplier_user(db):
-    user = User.objects.create(
-        email=fake.email(),
-        password="strong_password",
-    )
+def supplier_user(db, user):
     user.role = UserRole.SUPPLIER
     user.save(update_fields=["role"])
 
