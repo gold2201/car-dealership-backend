@@ -21,6 +21,9 @@ ALLOWED_HOSTS: list[str] = []
 if DEBUG:
     INTERNAL_IPS = ["172.21.0.1"]
 
+if DEBUG:
+    INTERNAL_IPS = ["172.21.0.1"]
+
 
 # Application definition
 
