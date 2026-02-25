@@ -47,7 +47,6 @@ from src.apps.suppliers.services.supplier_stat_service import supplier_stats_ser
     ),
 )
 class SupplierProfileViewSet(ProfileMixin):
-    profile_attr = "supplier_profile"
     profile_model = SupplierProfile
     role_permission_class = IsSupplier
     read_serializer_class = SupplierProfileReadSerializer

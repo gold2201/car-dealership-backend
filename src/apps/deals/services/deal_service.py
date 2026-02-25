@@ -1,7 +1,12 @@
+import logging
+
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
+from src.apps.deals.exceptions import DealValidationError
 from src.apps.deals.models import SupplierDeal
+
+logger = logging.getLogger(__name__)
 
 
 def get_stock_item(deal_class, target_entity, car_model):
@@ -16,15 +21,26 @@ def get_stock_item(deal_class, target_entity, car_model):
     except target_entity.car_stock.model.DoesNotExist as e:
         raise ValidationError("Stock item not found.") from e
 
-
 def validate_deal(quantity, stock_item, source_entity):
     if stock_item.quantity_available < quantity:
-        raise ValidationError("Not enough stock available.")
+        logger.warning(
+            "Not enough stock | stock_item_id=%s available=%s requested=%s",
+            stock_item.id,
+            stock_item.quantity_available,
+            quantity,
+        )
+        raise DealValidationError("Not enough stock available.")
 
     total_amount = quantity * stock_item.price
 
     if hasattr(source_entity, "balance") and source_entity.balance < total_amount:
-        raise ValidationError("Insufficient balance.")
+        logger.warning(
+            "Insufficient balance | entity_id=%s balance=%s required=%s",
+            getattr(source_entity, "id", None),
+            source_entity.balance,
+            total_amount,
+        )
+        raise DealValidationError("Insufficient balance.")
 
     return total_amount
 
@@ -35,7 +51,7 @@ def prepare_deal_data(deal_class, source_entity, target_entity, stock_item, vali
         "quantity": validated_data["quantity"],
         "price_per_unit": validated_data.get("price_per_unit", stock_item.price),
         "deal_date": validated_data["deal_date"],
-        "status": deal_class.Status.PENDING
+        "status": deal_class.Status.COMPLETED
     }
 
     if deal_class == SupplierDeal:

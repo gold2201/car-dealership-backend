@@ -9,17 +9,17 @@ from src.apps.users.models import UserRole
 class ProfileCreateMixin:
     profile_model: ClassVar[type[models.Model] | None] = None
     role: ClassVar[UserRole | None] = None
-    profile_attr: ClassVar[str | None] = None
 
     FORBIDDEN_ROLES = (UserRole.ADMIN,)
+    ALL_PROFILE_ATTRS = ("customer_profile", "supplier_profile", "dealership_profile")
 
     def create(self, validated_data):
-        if not self.profile_model or not self.profile_attr or not self.role:
-            raise NotImplementedError("ProfileCreateMixin requires profile_model, profile_attr and role to be set")
+        if not self.profile_model or not self.role:
+            raise NotImplementedError("ProfileCreateMixin requires profile_model or role to be set")
 
         user = self.context["request"].user
 
-        if hasattr(user, self.profile_attr):
+        if any(hasattr(user, attr) for attr in self.ALL_PROFILE_ATTRS):
             raise serializers.ValidationError(f"{self.profile_model.__name__} already exists")
 
         if self.role in self.FORBIDDEN_ROLES:

@@ -1,5 +1,6 @@
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -93,7 +94,7 @@ class CustomerOfferViewSet(
 
 
 @extend_schema_view(
-    retrieve=extend_schema(
+    me=extend_schema(
         description="Retrieve statistics for the authenticated customer.",
         responses={200: CustomerStatsReadSerializer},
         tags=["customers/stats"],
@@ -108,7 +109,8 @@ class CustomerStatsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             self.request.user.customer_profile
         )
 
-    def retrieve(self, request, *args, **kwargs):
+    @action(detail=False, methods=["get"], url_path="me")
+    def me(self, request):
         instance = self.get_object()
         serializer = self.get_serializer(instance)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.data)

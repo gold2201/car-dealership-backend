@@ -44,7 +44,7 @@ class ProfileMixin(mixins.CreateModelMixin, viewsets.GenericViewSet):
         try:
             return getattr(self.request.user, self.profile_attr)
         except AttributeError:
-            raise NotFound("Profile not found") from None
+            raise NotFound("Profile not found!!") from None
 
     @action(detail=False, methods=["get"])
     def me(self, request):
@@ -73,7 +73,7 @@ class ProfileMixin(mixins.CreateModelMixin, viewsets.GenericViewSet):
         profile = self.get_object()
 
         if not profile.is_active:
-            raise NotFound("Profile not found")
+            raise NotFound(f"{profile.is_active}, {profile.name} Profile not found")
 
         profile.is_active = False
         profile.save(update_fields=["is_active"])

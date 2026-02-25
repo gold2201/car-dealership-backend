@@ -1,0 +1,2 @@
+class DealValidationError(Exception):
+    pass
