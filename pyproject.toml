@@ -3,6 +3,8 @@ target-version = "py313"
 
 include = ["*.py"]
 
+exclude = ["src/apps/*/migrations/*"]
+
 line-length = 120
 
 fix = true

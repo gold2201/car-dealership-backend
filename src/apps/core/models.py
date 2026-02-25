@@ -20,7 +20,7 @@ class BaseDeal(BaseModel):
     quantity = models.PositiveIntegerField(default=1)
     price_per_unit = models.DecimalField(max_digits=12, decimal_places=2)
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)
-    status = models.CharField(max_length=10, choices=Status.choices, default="pending")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     deal_date = models.DateField()
 
     class Meta:

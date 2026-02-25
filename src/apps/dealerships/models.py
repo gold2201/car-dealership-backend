@@ -51,4 +51,4 @@ class DealershipCustomerStat(BaseModel):
     last_purchase_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return f"{self.customer.name} has {self.total_spent}"
+        return f"{self.customer.first_name} has {self.total_spent}"
