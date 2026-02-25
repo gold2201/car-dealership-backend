@@ -19,4 +19,5 @@ urlpatterns = [
     path("api/v1/dealership/", include("src.apps.dealerships.urls")),
     path("api/v1/supplier/", include("src.apps.suppliers.urls")),
     path("api/v1/catalog/", include("src.apps.catalog.urls")),
+    path("api/v1/promotions/", include("src.apps.promotions.urls")),
     ]
