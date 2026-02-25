@@ -7,7 +7,6 @@ from src.apps.customers.services.customer_purchase_service import process_offer
 from src.apps.dealerships.tests.conftest import dealership_factory
 from src.apps.deals.models import CustomerDeal
 
-
 class TestProcessOffer:
 
     @pytest.mark.django_db

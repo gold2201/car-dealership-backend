@@ -2,7 +2,7 @@ import pytest
 
 from src.apps.dealerships.tests.factories import DealershipFactory, CustomerFactory, SupplierFactory, CarModelFactory, \
     CustomerDealFactoryWithDate, DealershipCarStockFactory, SupplierOfferFactory, PromotionFactory, \
-    DealershipPreferredCharacteristicFactory
+    DealershipPreferredCharacteristicFactory, SupplierDealFactory
 from src.apps.deals.models import CustomerDeal
 
 
@@ -58,3 +58,7 @@ def promotion_factory():
 @pytest.fixture
 def preferred_characteristic_factory():
     return DealershipPreferredCharacteristicFactory
+
+@pytest.fixture
+def supplier_deal_factory():
+    return SupplierDealFactory
