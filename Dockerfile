@@ -9,8 +9,8 @@ FROM python:3.13-slim
 WORKDIR /app
 
 COPY --from=build /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
+COPY --from=build /usr/local/bin /usr/local/bin
 
 COPY . .
 
-ENTRYPOINT ["python", "src/manage.py"]
-CMD ["runserver", "0.0.0.0:8000"]
+CMD ["python", "src/manage.py", "runserver", "0.0.0.0:8000"]

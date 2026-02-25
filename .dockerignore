@@ -2,3 +2,8 @@
 docker
 .env
 .idea
+celerybeat-schedule
+celerybeat-schedule-shm
+celerybeat-schedule-wal
+.coverage
+logs
