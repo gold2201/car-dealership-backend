@@ -3,5 +3,33 @@ repos:
     rev: v0.15.1
     hooks:
       - id: ruff
-        additional_dependencies: []
-        args: []
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.19.1
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: python
+        types: [ python ]
+        pass_filenames: false
+        args: [
+          "--config-file=mypy.ini",
+          "--explicit-package-bases",
+          "--namespace-packages",
+          "-p", "src"
+        ]
+        additional_dependencies: [
+          "django-stubs",
+          "djangorestframework-stubs",
+          "djangorestframework",
+          "python-dotenv",
+          "django-debug-toolbar",
+          "drf-spectacular",
+          "django-countries",
+          "psycopg2-binary",
+          "types-requests",
+          "types-python-dateutil",
+        ]
+
+
