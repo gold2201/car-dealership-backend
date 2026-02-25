@@ -19,6 +19,12 @@ class CustomerProfile(BaseModel):
 class Offer(BaseModel):
     customer = models.ForeignKey(CustomerProfile, on_delete=models.CASCADE, related_name="customer_offers")
     car_model = models.ForeignKey("catalog.CarModel", on_delete=models.CASCADE, related_name="customer_offers")
+    deal = models.OneToOneField(
+        "deals.CustomerDeal",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="offer",
+    )
     max_price = models.DecimalField(max_digits=10, decimal_places=2)
 
     def __str__(self):

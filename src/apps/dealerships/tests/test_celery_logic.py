@@ -379,7 +379,7 @@ class TestUpdateBestOfferForDealershipLogic:
         )
 
         mocker.patch(
-            "src.apps.dealerships.services.pricing_service.get_best_supplier_for_car",
+            "src.apps.dealerships.services.pricing_service.get_best_offer",
             return_value=None,
         )
 
@@ -406,9 +406,9 @@ class TestUpdateBestOfferForDealershipLogic:
         stock_factory(dealership=dealership, car_model=car_model)
 
         mocker.patch(
-            "src.apps.dealerships.services.supplier_selection_service.get_best_supplier_for_car",
+            "src.apps.dealerships.services.supplier_selection_service.get_best_offer",
             return_value={
-                "supplier": supplier,
+                "owner": supplier,
                 "final_price": 9000,
             },
         )

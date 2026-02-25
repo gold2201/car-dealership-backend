@@ -11,6 +11,7 @@ from src.apps.customers.serializer import (
     CustomerProfileReadSerializer,
     CustomerProfileWriteSerializer,
 )
+from src.apps.customers.tasks.customer_offer_task import process_offers_task
 
 
 @extend_schema_view(
@@ -84,4 +85,6 @@ class CustomerOfferViewSet(
         return CustomerOfferReadSerializer
 
     def perform_create(self, serializer):
-        serializer.save()
+        offer = serializer.save()
+        process_offers_task.delay(offer.id)
+

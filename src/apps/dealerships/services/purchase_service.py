@@ -5,7 +5,6 @@ from django.db.models import Q
 from django.utils import timezone
 
 from src.apps.catalog.models import CarModel
-from src.apps.dealerships.models import DealershipProfile
 from src.apps.dealerships.services.pricing_service import (
     calculate_preferred_quantity,
     get_final_price_with_promotions,
@@ -20,7 +19,7 @@ MIN_DAYS_THRESHOLD = 3
 TARGET_DAYS = 10
 
 
-def process_preferred_models(dealership: DealershipProfile, promo_map, stocks_by_dealership):
+def process_preferred_models(dealership, promo_map, stocks_by_dealership):
     preferred_list = list(dealership.preferred_characteristic.all())
     if not preferred_list:
         return
@@ -118,7 +117,7 @@ def execute_preferred_purchases(dealership, needed_models, promo_map):
         try:
             create_purchase(
                 dealership=dealership,
-                supplier=best["supplier"],
+                supplier=best["owner"],
                 car_model=car_model,
                 quantity=quantity,
                 final_price=best["final_price"],
@@ -126,7 +125,7 @@ def execute_preferred_purchases(dealership, needed_models, promo_map):
             )
             logger.info(
                 f"Dealership {dealership.id}: Purchased {quantity} of {car_model.name} "
-                f"from {best['supplier'].name}"
+                f"from {best['owner'].name}"
             )
         except Exception as e:
             logger.error(f"Error creating purchase for {car_model.name}: {e}", exc_info=True)
@@ -160,7 +159,7 @@ def process_demand_models(
         try:
             create_purchase(
                 dealership=dealership,
-                supplier=best["supplier"],
+                supplier=best["owner"],
                 car_model=car_model,
                 quantity=quantity,
                 final_price=best["final_price"],
@@ -234,30 +233,36 @@ def get_best_suppliers(model_quantity_pairs, promo_map):
     result = {}
     for car_model_id, offer_list in offers_by_model.items():
         quantity = quantities[car_model_id]
-        best_offer = find_best_offer(offer_list, quantity, promo_map)
-        if best_offer:
-            result[car_model_id] = best_offer
+        best = get_best_offer(offer_list, promo_map, owner_field="supplier", quantity=quantity)
+        if best:
+            result[car_model_id] = best
 
     return result
 
 
-def find_best_offer(offer_list, quantity, promo_map):
-    best_offer = None
+def get_best_offer(queryset, promo_map, owner_field="supplier", quantity=1):
+    items = list(queryset)
+    if not items:
+        return None
+
+    best_item = None
     best_price = None
 
-    for offer in offer_list:
-        final_price = get_final_price_with_promotions(offer, quantity, promo_map)
+    for item in items:
+        final_price = get_final_price_with_promotions(item, quantity, promo_map)
         if best_price is None or final_price < best_price:
             best_price = final_price
-            best_offer = offer
+            best_item = item
 
-    if best_offer:
+    if best_item:
+        owner = getattr(best_item, owner_field)
         return {
-            "supplier": best_offer.supplier,
+            "owner": owner,
             "final_price": best_price,
-            "offer": best_offer,
+            "offer": best_item,
         }
     return None
+
 
 def create_purchase(dealership, supplier, car_model, quantity, final_price, reason):
     total_amount = final_price * quantity

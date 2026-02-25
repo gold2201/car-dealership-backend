@@ -49,14 +49,14 @@ class TestPricingCalculations:
             "price": 100,
             "supplier_id": 1,
             "car_model_id": 1,
-            "car_model": type("Car", (), {"brand_id": 1})
+            "car_model": type("CarModel", (), {"id": 1, "brand_id": 1})
         })()
 
         promo_map = {
             (1,1,None): [Promotion()],
         }
 
-        result = get_final_price_with_promotions(offer, quantity=1, promo_map=promo_map)
+        result = get_final_price_with_promotions(offer, promo_map, owner_id_attr="supplier_id", quantity=1)
 
         assert result == 80
 
@@ -65,9 +65,9 @@ class TestPricingCalculations:
             "price": 100,
             "supplier_id": 1,
             "car_model_id": 1,
-            "car_model": type("Car", (), {"brand_id": 1})
+            "car_model": type("CarModel", (), {"id": 1, "brand_id": 1})
         })()
 
-        result = get_final_price_with_promotions(offer, quantity=10, promo_map={})
+        result = get_final_price_with_promotions(offer, promo_map={}, owner_id_attr="supplier_id", quantity=10)
 
         assert result == 95
