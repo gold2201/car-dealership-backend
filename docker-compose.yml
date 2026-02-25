@@ -45,57 +45,53 @@ services:
       timeout: 5s
       retries: 5
 
-  celery_offers_worker:
-    build: .
-    command: celery -A src.config.celery_redis worker -Q offers --hostname=offers@%h --loglevel=info
-    volumes:
-      - .:/app
-    env_file:
-      - .env
-    depends_on:
-      redis:
-        condition: service_healthy
-      db:
-        condition: service_healthy
-
   celery_suppliers_worker:
     build: .
-    command: celery -A src.config.celery_redis worker -Q suppliers --hostname=suppliers@%h --loglevel=info
+    command: celery -A src.config.celery_redis worker -Q suppliers --hostname=suppliers@%h -l info
     volumes:
       - .:/app
-    env_file:
-      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=src.config.settings
+      - PYTHONPATH=/app
     depends_on:
-      redis:
-        condition: service_healthy
-      db:
-        condition: service_healthy
+      - redis
+      - db
+
+  celery_offers_worker:
+    build: .
+    command: celery -A src.config.celery_redis worker -Q offers --hostname=offers@%h -l info
+    volumes:
+      - .:/app
+    environment:
+      - DJANGO_SETTINGS_MODULE=src.config.settings
+      - PYTHONPATH=/app
+    depends_on:
+      - redis
+      - db
 
   celery_analytics_worker:
     build: .
-    command: celery -A src.config.celery_redis worker -Q analytics --hostname=analytics@%h --loglevel=info
+    command: celery -A src.config.celery_redis worker -Q analytics --hostname=analytics@%h -l info
     volumes:
       - .:/app
-    env_file:
-      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=src.config.settings
+      - PYTHONPATH=/app
     depends_on:
-      redis:
-        condition: service_healthy
-      db:
-        condition: service_healthy
+      - redis
+      - db
 
   celery_beat:
     build: .
-    command: celery -A src.config.celery_redis beat --loglevel=info
+    command: celery -A src.config.celery_redis beat -l info
     volumes:
       - .:/app
-    env_file:
-      - .env
+    environment:
+      - DJANGO_SETTINGS_MODULE=src.config.settings
+      - PYTHONPATH=/app
     depends_on:
-      redis:
-        condition: service_healthy
-      db:
-        condition: service_healthy
+      - redis
+      - db
 
   flower_redis:
     build: .

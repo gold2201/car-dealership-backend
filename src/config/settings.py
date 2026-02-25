@@ -2,6 +2,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -71,7 +72,7 @@ REST_FRAMEWORK = {
     }
 }
 
-ROOT_URLCONF = "config.urls"
+ROOT_URLCONF = "src.config.urls"
 
 TEMPLATES = [
     {
@@ -88,7 +89,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "config.wsgi.application"
+WSGI_APPLICATION = "src.config.wsgi.application"
 
 
 # Database
@@ -122,8 +123,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-# Email verification
-
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
@@ -145,8 +144,44 @@ AUTH_USER_MODEL = "users.User"
 
 # Celery
 
-CELERY_REDIS_BROKER_URL = "redis://redis:6379/1"
-CELERY_REDIS_RESULT_BACKEND = "redis://redis:6379/2"
+CELERY_BROKER_URL = "redis://redis:6379/1"
+CELERY_RESULT_BACKEND = "redis://redis:6379/2"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = "UTC"
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60
+CELERY_TASK_SOFT_TIME_LIMIT = 25 * 60
+
+CELERY_TASK_QUEUES = {
+    "offers": {
+        "exchange": "offers",
+        "exchange_type": "direct",
+        "routing_key": "offers",
+    },
+    "suppliers": {
+        "exchange": "suppliers",
+        "exchange_type": "direct",
+        "routing_key": "suppliers",
+    },
+    "analytics": {
+        "exchange": "analytics",
+        "exchange_type": "direct",
+        "routing_key": "analytics",
+    },
+}
+CELERY_TASK_DEFAULT_QUEUE = "offers"
+
+CELERY_BEAT_SCHEDULE = {
+    "purchase-cars-every-10-minutes": {
+        "task": "src.apps.dealerships.tasks.purchase_cars_task",
+        "schedule": crontab(minute="*/10"),
+        "options": {
+            "queue": "suppliers",
+        }
+    },
+}
 
 # Logging
 

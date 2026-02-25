@@ -30,7 +30,11 @@ repos:
           "psycopg2-binary",
           "types-requests",
           "types-python-dateutil",
-          "django-filter"
+          "django-filter",
+          "celery",
+          "types-redis",
+          "kombu",
+          "redis"
         ]
 
 
