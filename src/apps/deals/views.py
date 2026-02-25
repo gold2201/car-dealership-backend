@@ -1,8 +1,10 @@
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from src.apps.core.permissions import IsCustomer, IsCustomerOrDealership, IsDealership, IsSupplierOrDealership
+from src.apps.deals.filters.deal_filter import CustomerDealFilter, SupplierDealFilter
 from src.apps.deals.models import CustomerDeal, SupplierDeal
 from src.apps.deals.serializer import (
     CustomerDealReadSerializer,
@@ -37,6 +39,8 @@ class DealershipSupplierDealViewSet(
     viewsets.GenericViewSet
 ):
     queryset = SupplierDeal.objects.select_related("supplier","dealership", "car_model")
+    filter_backends = (DjangoFilterBackend,)
+    filterset_class = SupplierDealFilter
 
     def get_permissions(self):
         if self.action in ["retrieve", "list"]:
@@ -90,7 +94,9 @@ class CustomerDealershipDealViewSet(
     mixins.CreateModelMixin,
     viewsets.GenericViewSet
 ):
-    queryset = CustomerDeal.objects.select_related("customer", "dealership", "car_model").all()
+    queryset = CustomerDeal.objects.select_related("customer", "dealership", "car_model")
+    filter_backends = (DjangoFilterBackend,)
+    filterset_class = CustomerDealFilter
 
     def get_permissions(self):
         if self.action in ["retrieve", "list"]:
