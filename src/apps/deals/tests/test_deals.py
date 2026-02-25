@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 from django.urls import reverse
 from rest_framework import status
@@ -32,13 +33,14 @@ class DealershipSupplierDealTest(APITestCase):
             user=self.supplier,
             name="Supplier",
             founded_year=2020,
-            country="US"
+            country="US",
         )
 
         self.dealership_profile = DealershipProfile.objects.create(
             user=self.dealer,
             name="Dealer",
-            location="US"
+            location="US",
+            balance=Decimal("1000000.00"),
         )
 
         self.brand = CarBrand.objects.create(name="Tesla")
@@ -130,6 +132,8 @@ class DealershipSupplierDealTest(APITestCase):
 
         response = self.client.post(url, payload)
 
+        print(response.data)
+
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_create_supplier_deal_invalid_quantity(self):
@@ -169,7 +173,8 @@ class CustomerDealershipDealTest(APITestCase):
             user=self.customer,
             first_name="Bob",
             last_name="Bab",
-            phone_number="+375333649792"
+            phone_number="+375333649792",
+            balance=Decimal("1000000.00"),
         )
 
         self.dealership_profile = DealershipProfile.objects.create(
@@ -192,7 +197,8 @@ class CustomerDealershipDealTest(APITestCase):
         self.stock_item = DealershipCarStock.objects.create(
             dealership=self.dealership_profile,
             car_model=self.car_model,
-            quantity=10,
+            price=1000,
+            quantity_available=10,
         )
 
         self.customer_deal = CustomerDeal.objects.create(
@@ -232,5 +238,7 @@ class CustomerDealershipDealTest(APITestCase):
         }
 
         response = self.client.post(url, payload)
+
+        print(response.data)
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
