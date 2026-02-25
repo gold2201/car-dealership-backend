@@ -7,3 +7,10 @@ celerybeat-schedule-shm
 celerybeat-schedule-wal
 .coverage
 logs
+requirements.txt
+docker-compose.yml
+Dockerfile
+**/tests
+.djangoTaskVenv
+__pycache__/
+*.pyc
