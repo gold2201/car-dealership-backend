@@ -14,6 +14,9 @@ class ProfileCreateMixin:
     FORBIDDEN_ROLES = (UserRole.ADMIN,)
 
     def create(self, validated_data):
+        if not self.profile_model or not self.profile_attr or not self.role:
+            raise NotImplementedError("ProfileCreateMixin requires profile_model, profile_attr and role to be set")
+
         user = self.context["request"].user
 
         if hasattr(user, self.profile_attr):
@@ -34,6 +37,9 @@ class ProfileRelatedCreateMixin:
     related_field: ClassVar[str | None] = None
 
     def create(self, validated_data):
+        if not self.profile_attr or not self.related_field:
+            raise NotImplementedError("ProfileRelatedCreateMixin requires profile_attr and related_field to be set")
+
         user = self.context["request"].user
 
         if not hasattr(user, self.profile_attr):
