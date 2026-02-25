@@ -12,6 +12,9 @@ class ProfileCreateMixin:
     profile_attr: ClassVar[str | None] = None
 
     def create(self, validated_data):
+        if self.profile_model is None or self.profile_attr is None or self.role is None:
+            raise NotImplementedError("ProfileCreateMixin requires profile_model, profile_attr and role to be set")
+
         user = self.context["request"].user
 
         if hasattr(user, self.profile_attr):
@@ -27,6 +30,9 @@ class ProfileRelatedCreateMixin:
     related_field: ClassVar[str | None] = None
 
     def create(self, validated_data):
+        if self.profile_attr is None or self.related_field is None:
+            raise NotImplementedError("ProfileRelatedCreateMixin requires profile_attr and related_field to be set")
+
         user = self.context["request"].user
 
         if not hasattr(user, self.profile_attr):
