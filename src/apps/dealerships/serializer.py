@@ -3,13 +3,12 @@ from rest_framework import serializers
 from src.apps.catalog.models import BodyType, EngineType
 from src.apps.catalog.serializer import CarModelReadSerializer
 from src.apps.core.custom_mixins import serializer_mixins
-from src.apps.customers.serializer import CustomerProfileReadSerializer
 from src.apps.dealerships.models import (
     DealershipBestOffer,
     DealershipCarStock,
-    DealershipCustomerStat,
     DealershipPreferredCharacteristic,
     DealershipProfile,
+    DealershipStats,
 )
 from src.apps.suppliers.serializer import SupplierProfileReadSerializer
 from src.apps.users.models import UserRole
@@ -86,9 +85,28 @@ class DealershipBestOfferReadSerializer(serializers.ModelSerializer):
         fields = ("id", "car_model", "supplier", "price", "updated_at", "created_at")
         read_only_fields = fields
 
-class DealershipCustomerStatReadSerializer(serializers.ModelSerializer):
-    customer = CustomerProfileReadSerializer()
+
+class DealershipStatsReadSerializer(serializers.ModelSerializer):
+    dealership = DealershipProfileReadSerializer(read_only=True)
+    average_check = serializers.SerializerMethodField()
+
     class Meta:
-        model = DealershipCustomerStat
-        fields = ("id", "customer", "purchases_count", "total_spent", "last_purchase_date", "updated_at", "created_at")
+        model = DealershipStats
+        fields = (
+            "id",
+            "dealership",
+            "total_revenue",
+            "total_cars_sold",
+            "total_spent_on_suppliers",
+            "total_cars_bought_from_suppliers",
+            "net_profit",
+            "average_check",
+            "updated_at",
+            "created_at",
+        )
         read_only_fields = fields
+
+    def get_average_check(self, obj):
+        if obj.total_cars_sold > 0:
+            return round(obj.total_revenue / obj.total_cars_sold, 2)
+        return 0.00
