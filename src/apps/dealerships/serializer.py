@@ -1,0 +1,74 @@
+from rest_framework import serializers
+
+from src.apps.catalog.serializer import CarModelReadSerializer
+from src.apps.core import mixins
+from src.apps.customers.serializer import CustomerProfileReadSerializer
+from src.apps.dealerships.models import (
+    DealershipBestOffer,
+    DealershipCarStock,
+    DealershipCustomerStat,
+    DealershipPreferredCharacteristic,
+    DealershipProfile,
+)
+from src.apps.suppliers.serializer import SupplierProfileReadSerializer
+from src.apps.users.models import UserRole
+
+
+class DealershipProfileWriteSerializer(mixins.ProfileCreateMixin, serializers.ModelSerializer):
+    profile_model = DealershipProfile
+    role = UserRole.DEALERSHIP
+    profile_attr = "dealership_profile"
+
+    class Meta:
+        model = DealershipProfile
+        fields = ("name","location")
+
+class DealershipProfileReadSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source="user.email")
+
+    class Meta:
+        model = DealershipProfile
+        fields = ("id", "name", "location", "balance", "email", "updated_at", "created_at")
+        read_only_fields = fields
+
+class DealershipCarWriteStockSerializer(mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
+    profile_attr = "dealership_profile"
+    related_field = "dealership"
+
+    class Meta:
+        model = DealershipCarStock
+        fields = ("car_model", "quantity")
+
+class DealershipCarReadStockSerializer(serializers.ModelSerializer):
+    car_model = CarModelReadSerializer()
+    class Meta:
+        model = DealershipCarStock
+        fields = ("id", "car_model", "quantity", "updated_at", "created_at")
+        read_only_fields = fields
+
+class DealershipPreferredCharacteristicWriteSerializer(mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
+    profile_attr = "dealership_profile"
+    related_field = "dealership"
+
+    class Meta:
+        model = DealershipPreferredCharacteristic
+        fields = ("engine_type", "body_type", "preferences")
+
+class DealershipPreferredCharacteristicReadSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DealershipPreferredCharacteristic
+        fields = ("id", "engine_type", "body_type", "preferences", "updated_at", "created_at")
+
+class DealershipBestOfferReadSerializer(serializers.ModelSerializer):
+    supplier = SupplierProfileReadSerializer()
+    class Meta:
+        model = DealershipBestOffer
+        fields = ("id", "car_model", "supplier", "price", "updated_at", "created_at")
+        read_only_fields = fields
+
+class DealershipCustomerStatReadSerializer(serializers.ModelSerializer):
+    customer = CustomerProfileReadSerializer()
+    class Meta:
+        model = DealershipCustomerStat
+        fields = ("id", "customer", "purchases_count", "total_spent", "last_purchase_date", "updated_at", "created_at")
+        read_only_fields = fields
