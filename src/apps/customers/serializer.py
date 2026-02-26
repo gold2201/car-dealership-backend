@@ -25,7 +25,7 @@ class CustomerProfileWriteSerializer(serializer_mixins.ProfileCreateMixin, seria
 
         if not re.match(pattern, value):
             raise serializers.ValidationError(
-                "Phone number must contain 10-15 digits and may start with '+'."
+                f"Phone number must contain 10-15 digits and may start with '+'. {value}"
             )
 
         return value
