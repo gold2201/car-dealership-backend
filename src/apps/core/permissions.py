@@ -33,3 +33,6 @@ class IsSupplier(HasRole):
 
 class IsSupplierOrDealership(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.SUPPLIER,UserRole.DEALERSHIP)
+
+class IsCustomerOrDealership(HasRole):
+    allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.CUSTOMER,UserRole.DEALERSHIP)

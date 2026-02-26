@@ -25,3 +25,7 @@ class BaseDeal(BaseModel):
 
     class Meta:
         abstract = True
+
+    def save(self, *args, **kwargs):
+        self.total_amount = self.price_per_unit * self.quantity
+        super().save(*args, **kwargs)
