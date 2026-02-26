@@ -2,14 +2,13 @@ from datetime import datetime
 
 from rest_framework import serializers
 
-from src.apps.catalog.models import BodyType, CarBrand, CarModel, EngineType
+from src.apps.catalog.models import CarBrand, CarModel
 
 
 class CarBrandSerializer(serializers.ModelSerializer):
     class Meta:
         model = CarBrand
         fields = ("id", "name")
-
 
 class CarModelWriteSerializer(serializers.ModelSerializer):
     brand_id = serializers.PrimaryKeyRelatedField(
@@ -26,7 +25,7 @@ class CarModelWriteSerializer(serializers.ModelSerializer):
 
     def validate_year(self, value):
         current_year = datetime.now().year
-        if not (1950 <= value <= current_year + 1):
+        if not (1950 <= value.year <= current_year + 1):
             raise serializers.ValidationError(
                 f"Year must be between 1950 and {current_year + 1}"
             )
@@ -37,16 +36,6 @@ class CarModelWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Horse power must be greater than 0")
         if value > 2000:
             raise serializers.ValidationError("Horse power is unrealistically high")
-        return value
-
-    def validate_engine_type(self, value):
-        if value not in EngineType.values:
-            raise serializers.ValidationError("Invalid engine type")
-        return value
-
-    def validate_body_type(self, value):
-        if value not in BodyType.values:
-            raise serializers.ValidationError("Invalid body type")
         return value
 
 class CarModelReadSerializer(serializers.ModelSerializer):
