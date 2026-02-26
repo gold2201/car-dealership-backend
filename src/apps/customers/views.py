@@ -1,0 +1,88 @@
+
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import mixins, status, viewsets
+from rest_framework.permissions import IsAuthenticated
+
+from src.apps.core.custom_mixins.view_mixins import ProfileMixin
+from src.apps.core.permissions import IsCustomer
+from src.apps.customers.models import CustomerProfile, Offer
+from src.apps.customers.serializer import (
+    CustomerOfferReadSerializer,
+    CustomerOfferWriteSerializer,
+    CustomerProfileReadSerializer,
+    CustomerProfileWriteSerializer,
+)
+
+
+@extend_schema_view(
+    create=extend_schema(
+        description="Create a new customer profile for the authenticated user.",
+        request=CustomerProfileWriteSerializer,
+        responses={201: CustomerProfileReadSerializer},
+        tags=["customers"],
+    ),
+    me=extend_schema(
+        description="Retrieve the customer profile of the currently authenticated user.",
+        responses={200: CustomerProfileReadSerializer},
+        tags=["customers"],
+    ),
+    update_profile=extend_schema(
+        description="Update the customer profile of the currently authenticated user.",
+        responses={200: CustomerProfileReadSerializer},
+        tags=["customers"],
+    ),
+    partial_update_profile=extend_schema(
+        description="Partially update the customer profile of the currently authenticated user.",
+        responses={200: CustomerProfileReadSerializer},
+        tags=["customers"],
+    ),
+    delete_profile=extend_schema(
+        description="Delete the customer profile of the currently authenticated user.",
+        responses={204: status.HTTP_204_NO_CONTENT},
+        tags=["customers"],
+    ),
+)
+class CustomerProfileViewSet(ProfileMixin):
+    profile_attr = "customer_profile"
+    profile_model = CustomerProfile
+    role_permission_class = IsCustomer
+    read_serializer_class = CustomerProfileReadSerializer
+    write_serializer_class = CustomerProfileWriteSerializer
+
+
+@extend_schema_view(
+    create=extend_schema(
+        description="Create a new offer for the authenticated customer.",
+        request=CustomerOfferWriteSerializer,
+        responses={201: CustomerOfferReadSerializer},
+        tags=["customers/offer"],
+    ),
+    list=extend_schema(
+        description="Retrieve all offers belonging to the authenticated customer.",
+        responses={200: CustomerOfferReadSerializer(many=True)},
+        tags=["customers/offer"],
+    ),
+    destroy=extend_schema(
+        description="Delete a customer offer.",
+        responses={204: status.HTTP_204_NO_CONTENT},
+        tags=["customers/offer"],
+    )
+)
+class CustomerOfferViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet
+):
+    permission_classes = (IsAuthenticated, IsCustomer)
+
+    def get_queryset(self):
+        return Offer.objects.filter(customer__user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return CustomerOfferWriteSerializer
+        return CustomerOfferReadSerializer
+
+    def perform_create(self, serializer):
+        serializer.save()

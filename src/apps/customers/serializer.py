@@ -2,12 +2,12 @@ from typing import ClassVar
 
 from rest_framework import serializers
 
-from src.apps.core import mixins
+from src.apps.core.custom_mixins import serializer_mixins
 from src.apps.customers.models import CustomerProfile, Offer
 from src.apps.users.models import UserRole
 
 
-class CustomerProfileWriteSerializer(mixins.ProfileCreateMixin, serializers.ModelSerializer):
+class CustomerProfileWriteSerializer(serializer_mixins.ProfileCreateMixin, serializers.ModelSerializer):
     profile_model: ClassVar = CustomerProfile
     role = UserRole.CUSTOMER
     profile_attr = "customer_profile"
@@ -27,7 +27,7 @@ class CustomerProfileReadSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-class CustomerOfferWriteSerializer(mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
+class CustomerOfferWriteSerializer(serializer_mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
     profile_attr = "customer_profile"
     related_field = "customer"
 

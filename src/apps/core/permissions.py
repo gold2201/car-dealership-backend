@@ -1,0 +1,30 @@
+from typing import ClassVar
+
+from rest_framework.permissions import BasePermission
+
+from src.apps.users.models import UserRole
+
+
+class HasRole(BasePermission):
+    allowed_roles: ClassVar[tuple[UserRole, ...]] = (
+        UserRole.CUSTOMER,
+        UserRole.DEALERSHIP,
+        UserRole.SUPPLIER
+    )
+
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role in self.allowed_roles
+
+
+class IsCustomer(HasRole):
+    allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.CUSTOMER,)
+
+
+class IsDealership(HasRole):
+    allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.DEALERSHIP,)
+
+
+class IsSupplier(HasRole):
+    allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.SUPPLIER,)
+
+
