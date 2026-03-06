@@ -17,4 +17,5 @@ urlpatterns = [
     path("auth/", include("src.apps.users.urls")),
     path("api/", include("src.apps.customers.urls")),
     path("api/", include("src.apps.dealerships.urls")),
+    path("api/", include("src.apps.suppliers.urls")),
     ]
