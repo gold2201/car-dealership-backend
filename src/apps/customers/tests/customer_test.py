@@ -16,8 +16,6 @@ class TestCustomerProfileViewSet:
 
         response = client.post(url, profile_data, format="json")
 
-        print(response.data)
-
         assert response.status_code == status.HTTP_201_CREATED
         assert CustomerProfile.objects.filter(user=user).exists()
         assert response.data["first_name"] == profile_data["first_name"]
@@ -61,9 +59,6 @@ class TestCustomerProfileViewSet:
         url = reverse("customer-profile-update-profile")
 
         response = client.put(url, profile_data, format="json")
-
-        print(response.data)
-
         assert response.status_code == status.HTTP_200_OK
         assert response.status_code == status.HTTP_200_OK
         customer_profile.refresh_from_db()
