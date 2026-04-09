@@ -1,4 +1,5 @@
 import pycountry
+from django_countries.serializer_fields import CountryField
 from rest_framework import serializers
 
 from src.apps.catalog.serializer import CarModelReadSerializer
@@ -43,6 +44,8 @@ class SupplierProfileWriteSerializer(serializer_mixins.ProfileCreateMixin, seria
         return value
 
 class SupplierProfileReadSerializer(serializers.ModelSerializer):
+    country = CountryField()
+
     class Meta:
         model = SupplierProfile
         fields = ("id", "name", "founded_year", "country", "balance", "updated_at", "created_at")
