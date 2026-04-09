@@ -15,6 +15,10 @@ class HasRole(BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role in self.allowed_roles
 
+class IsOwner(BasePermission):
+
+    def has_object_permission(self, request, view, obj):
+        return obj.owner_id == request.user.id
 
 class IsCustomer(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.CUSTOMER,)
@@ -27,4 +31,5 @@ class IsDealership(HasRole):
 class IsSupplier(HasRole):
     allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.SUPPLIER,)
 
-
+class IsSupplierOrDealership(HasRole):
+    allowed_roles: ClassVar[tuple[UserRole, ...]] = (UserRole.SUPPLIER,UserRole.DEALERSHIP)

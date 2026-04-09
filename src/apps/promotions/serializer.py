@@ -3,7 +3,9 @@ from typing import ClassVar
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
+from src.apps.dealerships.serializer import DealershipProfileReadSerializer
 from src.apps.promotions.models import Promotion
+from src.apps.suppliers.serializer import SupplierProfileReadSerializer
 
 
 class PromotionWriteSerializer(serializers.ModelSerializer):
@@ -42,7 +44,6 @@ class PromotionWriteSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        from django.utils import timezone
 
         start_date = attrs.get("start_date")
         end_date = attrs.get("end_date")
@@ -53,15 +54,11 @@ class PromotionWriteSerializer(serializers.ModelSerializer):
                     {"end_date": "End date must be later than start date."}
                 )
 
-        if start_date and start_date < timezone.now().date():
-            raise serializers.ValidationError(
-                {"start_date": "Start date cannot be in the past."}
-            )
-
         return attrs
 
 class PromotionReadSerializer(serializers.ModelSerializer):
     owner_type: ClassVar[serializers.StringRelatedField] = serializers.StringRelatedField()
+    owner: ClassVar[serializers.SerializerMethodField] = serializers.SerializerMethodField()
 
     class Meta:
         model = Promotion
@@ -81,3 +78,13 @@ class PromotionReadSerializer(serializers.ModelSerializer):
             "created_at"
     )
         read_only_fields = fields
+
+    def get_owner(self, obj):
+        user = obj.owner
+        if obj.promotion_type == Promotion.PromotionType.SUPPLIER:
+            if hasattr(user, "supplier_profile"):
+                return SupplierProfileReadSerializer(user.supplier_profile).data
+        elif obj.promotion_type == Promotion.PromotionType.DEALERSHIP:
+            if hasattr(user, "dealership_profile"):
+                return DealershipProfileReadSerializer(user.dealership_profile).data
+        return None
