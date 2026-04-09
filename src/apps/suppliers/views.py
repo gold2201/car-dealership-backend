@@ -15,7 +15,7 @@ from src.apps.suppliers.serializer import (
 
 @extend_schema_view(
     create=extend_schema(
-        description="Create a new supplier profile for the authenticated user.",
+        description="Create a new supplier profile for the authenticated user",
         request=SupplierProfileWriteSerializer,
         responses={201: SupplierProfileReadSerializer},
         tags=["suppliers"],
