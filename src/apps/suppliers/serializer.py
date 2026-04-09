@@ -24,7 +24,7 @@ class SupplierProfileWriteSerializer(serializer_mixins.ProfileCreateMixin, seria
             raise serializers.ValidationError(
                 "Country not recognized."
             ) from e
-        return country.name
+        return country.alpha_2
 
     def validate_founded_year(self, value):
         from django.utils import timezone
@@ -64,6 +64,8 @@ class SupplierCarOfferWriteSerializer(serializer_mixins.ProfileRelatedCreateMixi
             raise serializers.ValidationError(
                 "Price must be greater than 0."
             )
+
+        return value
 
     def validate_quantity_available(self, value):
         if value < 0:

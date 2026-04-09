@@ -1,0 +1,9 @@
+from rest_framework.routers import DefaultRouter
+
+from src.apps.suppliers.views import SupplierCarOfferViewSet, SupplierProfileViewSet
+
+router = DefaultRouter()
+router.register("profile", SupplierProfileViewSet, basename="supplier-profile")
+router.register("offers", SupplierCarOfferViewSet, basename="supplier-offer")
+
+urlpatterns = router.urls
