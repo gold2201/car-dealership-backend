@@ -2,12 +2,12 @@ import pycountry
 from rest_framework import serializers
 
 from src.apps.catalog.serializer import CarModelReadSerializer
-from src.apps.core import mixins
+from src.apps.core.custom_mixins import serializer_mixins
 from src.apps.suppliers.models import SupplierCarOffer, SupplierProfile
 from src.apps.users.models import UserRole
 
 
-class SupplierProfileWriteSerializer(mixins.ProfileCreateMixin, serializers.ModelSerializer):
+class SupplierProfileWriteSerializer(serializer_mixins.ProfileCreateMixin, serializers.ModelSerializer):
     profile_model = SupplierProfile
     role = UserRole.SUPPLIER
     profile_attr = "supplier_profile"
@@ -48,7 +48,7 @@ class SupplierProfileReadSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "founded_year", "country", "balance", "updated_at", "created_at")
         read_only_fields = fields
 
-class SupplierCarOfferWriteSerializer(mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
+class SupplierCarOfferWriteSerializer(serializer_mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
     profile_attr = "supplier_profile"
     related_field = "supplier"
 

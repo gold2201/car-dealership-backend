@@ -9,6 +9,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - DJANGO_SETTINGS_MODULE=src.config.settings
       - PYTHONPATH=/app
     env_file:
       - .env

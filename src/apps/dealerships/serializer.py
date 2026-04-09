@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from src.apps.catalog.models import BodyType, EngineType
 from src.apps.catalog.serializer import CarModelReadSerializer
-from src.apps.core import mixins
+from src.apps.core.custom_mixins import serializer_mixins
 from src.apps.customers.serializer import CustomerProfileReadSerializer
 from src.apps.dealerships.models import (
     DealershipBestOffer,
@@ -15,7 +15,7 @@ from src.apps.suppliers.serializer import SupplierProfileReadSerializer
 from src.apps.users.models import UserRole
 
 
-class DealershipProfileWriteSerializer(mixins.ProfileCreateMixin, serializers.ModelSerializer):
+class DealershipProfileWriteSerializer(serializer_mixins.ProfileCreateMixin, serializers.ModelSerializer):
     profile_model = DealershipProfile
     role = UserRole.DEALERSHIP
     profile_attr = "dealership_profile"
@@ -32,7 +32,7 @@ class DealershipProfileReadSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "location", "balance", "email", "updated_at", "created_at")
         read_only_fields = fields
 
-class DealershipCarWriteStockSerializer(mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
+class DealershipCarWriteStockSerializer(serializer_mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
     profile_attr = "dealership_profile"
     related_field = "dealership"
 
@@ -53,7 +53,10 @@ class DealershipCarReadStockSerializer(serializers.ModelSerializer):
         fields = ("id", "car_model", "quantity", "updated_at", "created_at")
         read_only_fields = fields
 
-class DealershipPreferredCharacteristicWriteSerializer(mixins.ProfileRelatedCreateMixin, serializers.ModelSerializer):
+class DealershipPreferredCharacteristicWriteSerializer(
+    serializer_mixins.ProfileRelatedCreateMixin,
+    serializers.ModelSerializer
+):
     profile_attr = "dealership_profile"
     related_field = "dealership"
 

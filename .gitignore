@@ -6,3 +6,5 @@ __pycache__/
 .coverage
 celerybeat-schedule
 logs
+celerybeat-schedule-wal
+celerybeat-schedule-shm
