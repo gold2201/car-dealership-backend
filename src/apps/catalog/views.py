@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -8,7 +9,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from src.apps.catalog.models import CarBrand, CarModel
-from src.apps.catalog.serializer import CarBrandSerializer, CarModelReadSerializer, CarModelWriteSerializer
+from src.apps.catalog.serializer import (
+    CarBrandSerializer,
+    CarModelFilterSerializer,
+    CarModelReadSerializer,
+    CarModelWriteSerializer,
+)
 
 
 class PublicGetAdminWriteAPIView(APIView):
@@ -27,7 +33,13 @@ class PublicGetAdminWriteAPIView(APIView):
                 description="Ordering by field (example: name or -name)",
                 required=False,
                 type=OpenApiTypes.STR,
-            )
+            ),
+            OpenApiParameter(
+                name="brand",
+                description="Filter by brand name (exact match)",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
         ],
         responses=CarBrandSerializer(many=True),
         tags=["Car Brands"],
@@ -43,6 +55,10 @@ class CarBrandListCreateAPIView(PublicGetAdminWriteAPIView):
 
     def get(self, request):
         queryset = CarBrand.objects.all()
+
+        brand = request.query_params.get("brand")
+        if brand:
+            queryset = queryset.filter(name__iexact=brand)
 
         ordering = request.query_params.get("ordering")
         if ordering:
@@ -116,6 +132,50 @@ class CarBrandRetrieveUpdateDestroyAPIView(PublicGetAdminWriteAPIView):
     get=extend_schema(
         description="Retrieve all car models",
         responses=CarModelReadSerializer(many=True),
+        parameters=[
+            OpenApiParameter(
+                name="brand",
+                description="Filter car models by brand name",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
+            OpenApiParameter(
+                name="name",
+                description="Filter car models by model name",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
+            OpenApiParameter(
+                name="year",
+                description="Filter car models by year (YYYY-MM-DD)",
+                required=False,
+                type=OpenApiTypes.DATE,
+            ),
+            OpenApiParameter(
+                name="engine_type",
+                description="Filter car models by engine type (DIESEL, PETROL, ELECTRIC, HYBRID)",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
+            OpenApiParameter(
+                name="body_type",
+                description="Filter car models by body type (SEDAN, SUV, HATCHBACK, COUPE)",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
+            OpenApiParameter(
+                name="min_horse_power",
+                description="Filter car models with horse power greater than or equal to this value",
+                required=False,
+                type=OpenApiTypes.INT,
+            ),
+            OpenApiParameter(
+                name="max_horse_power",
+                description="Filter car models with horse power less than or equal to this value",
+                required=False,
+                type=OpenApiTypes.INT,
+            ),
+        ],
         tags=["Car Models"],
     ),
     post=extend_schema(
@@ -125,10 +185,43 @@ class CarBrandRetrieveUpdateDestroyAPIView(PublicGetAdminWriteAPIView):
     ),
 )
 class CarModelListCreateAPIView(PublicGetAdminWriteAPIView):
+    class CarModelListCreateAPIView(PublicGetAdminWriteAPIView):
+
+        def get_queryset(self):
+            queryset = CarModel.objects.select_related("brand")
+
+            serializer = CarModelFilterSerializer(data=self.request.query_params)
+            serializer.is_valid(raise_exception=True)
+            data = serializer.validated_data
+
+            q_filter = Q()
+
+            if brand := data.get("brand"):
+                q_filter &= Q(brand__name__iexact=brand)
+
+            if name := data.get("name"):
+                q_filter &= Q(name__iexact=name)
+
+            if year := data.get("year"):
+                q_filter &= Q(year=year)
+
+            if engine_type := data.get("engine_type"):
+                q_filter &= Q(engine_type__iexact=engine_type)
+
+            if body_type := data.get("body_type"):
+                q_filter &= Q(body_type__iexact=body_type)
+
+            if min_hp := data.get("min_horse_power"):
+                q_filter &= Q(horse_power__gte=min_hp)
+
+            if max_hp := data.get("max_horse_power"):
+                q_filter &= Q(horse_power__lte=max_hp)
+
+            return queryset.filter(q_filter)
 
     def get(self, request):
-        models = CarModel.objects.select_related("brand")
-        serializer = CarModelReadSerializer(models, many=True)
+        queryset = self.get_queryset()
+        serializer = CarModelReadSerializer(queryset, many=True)
         return Response(serializer.data)
 
     def post(self, request):

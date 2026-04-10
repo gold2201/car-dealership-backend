@@ -79,7 +79,7 @@ class PromotionReadSerializer(serializers.ModelSerializer):
     )
         read_only_fields = fields
 
-    def get_owner(self, obj):
+    def get_owner(self, obj) -> dict | None:
         user = obj.owner
         if obj.promotion_type == Promotion.PromotionType.SUPPLIER:
             if hasattr(user, "supplier_profile"):

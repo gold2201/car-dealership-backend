@@ -48,3 +48,12 @@ class CarModelReadSerializer(serializers.ModelSerializer):
             "engine_type", "horse_power", "body_type", "updated_at", "created_at"
         )
         read_only_fields = fields
+
+class CarModelFilterSerializer(serializers.ModelSerializer):
+    brand = serializers.CharField(required=False)
+    name = serializers.CharField(required=False)
+    year = serializers.DateField(required=False)
+    engine_type = serializers.CharField(required=False)
+    body_type = serializers.CharField(required=False)
+    min_horse_power = serializers.IntegerField(required=False)
+    max_horse_power = serializers.IntegerField(required=False)

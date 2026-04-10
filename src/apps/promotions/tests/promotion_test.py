@@ -36,13 +36,14 @@ class TestPromotionViews:
             "name": "New Promo",
             "description": "Discount description",
             "discount_percent": 20,
-            "start_date": "2026-03-15",
+            "start_date": "2026-03-16",
             "end_date": "2026-03-20",
             "car_model": car_model.id,
             "car_brand": None
         }
 
         response = client.post(url, data, format="json")
+        print(response.data)
 
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["name"] == "New Promo"

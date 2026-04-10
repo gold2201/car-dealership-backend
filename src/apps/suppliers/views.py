@@ -1,9 +1,11 @@
-from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import mixins, status, viewsets
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
+from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from src.apps.core.custom_mixins.view_mixins import DestroyMixin, ProfileMixin
 from src.apps.core.permissions import IsSupplier
+from src.apps.suppliers.custom_filters.supplier_car_offer_filter import CustomSupplierCarOfferFilter
 from src.apps.suppliers.models import SupplierCarOffer, SupplierProfile
 from src.apps.suppliers.serializer import (
     SupplierCarOfferReadSerializer,
@@ -37,7 +39,7 @@ from src.apps.suppliers.serializer import (
     ),
     delete_profile=extend_schema(
         description="Delete the supplier profile of the currently authenticated user.",
-        responses={204: status.HTTP_204_NO_CONTENT},
+        responses={204: OpenApiResponse(description="Deleted successfully")},
         tags=["suppliers"],
     ),
 )
@@ -51,7 +53,7 @@ class SupplierProfileViewSet(ProfileMixin):
 @extend_schema_view(
     create=extend_schema(
         description="Create a new offer for the authenticated supplier.",
-        request=SupplierProfileWriteSerializer,
+        request=SupplierCarOfferWriteSerializer,
         responses={201: SupplierCarOfferReadSerializer},
         tags=["suppliers/offer"],
     ),
@@ -59,10 +61,36 @@ class SupplierProfileViewSet(ProfileMixin):
         description="Retrieve all offers belonging to the authenticated supplier.",
         responses={200: SupplierCarOfferReadSerializer(many=True)},
         tags=["suppliers/offer"],
+        parameters=[
+            OpenApiParameter(
+                name="brand",
+                description="Filter by car brand",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
+            OpenApiParameter(
+                name="name",
+                description="Filter by car model",
+                required=False,
+                type=OpenApiTypes.STR,
+            ),
+            OpenApiParameter(
+                name="min_horse_power",
+                description="Horse power greater than",
+                required=False,
+                type=OpenApiTypes.INT,
+            ),
+            OpenApiParameter(
+                name="max_horse_power",
+                description="Horse power less than",
+                required=False,
+                type=OpenApiTypes.INT,
+            ),
+        ],
     ),
     destroy=extend_schema(
         description="Delete a supplier offer.",
-        responses={204: status.HTTP_204_NO_CONTENT},
+        responses={204: OpenApiResponse(description="Deleted successfully")},
         tags=["suppliers/offer"],
     )
 )
@@ -74,8 +102,12 @@ class SupplierCarOfferViewSet(
 ):
 
     permission_classes = (IsAuthenticated, IsSupplier)
+    filter_backends = (CustomSupplierCarOfferFilter,)
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return SupplierCarOffer.objects.none()
+
         return SupplierCarOffer.objects.filter(supplier__user=self.request.user).select_related("supplier", "car_model")
 
     def get_serializer_class(self):

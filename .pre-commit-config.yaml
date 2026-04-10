@@ -30,6 +30,7 @@ repos:
           "psycopg2-binary",
           "types-requests",
           "types-python-dateutil",
+          "django-filter"
         ]
 
 
