@@ -1,7 +1,8 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import mixins, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from src.apps.core.permissions import IsCustomer, IsCustomerOrDealership, IsDealership, IsSupplierOrDealership
 from src.apps.deals.filters.deal_filter import CustomerDealFilter, SupplierDealFilter
@@ -12,6 +13,7 @@ from src.apps.deals.serializer import (
     SupplierDealReadSerializer,
     SupplierDealWriteSerializer,
 )
+from src.apps.deals.services.deal_service import deal_service
 
 
 @extend_schema_view(
@@ -69,6 +71,19 @@ class DealershipSupplierDealViewSet(
 
         return self.queryset.none()
 
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        deal = deal_service(
+            deal_class=SupplierDeal,
+            source_entity=request.user.dealership_profile,
+            target_entity=serializer.validated_data["supplier"],
+            validated_data=serializer.validated_data
+        )
+
+        read_serializer = SupplierDealReadSerializer(deal, context={"request": request})
+        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
 
 @extend_schema_view(
     list=extend_schema(
@@ -124,3 +139,17 @@ class CustomerDealershipDealViewSet(
             )
 
         return self.queryset.none()
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        deal = deal_service(
+            deal_class=CustomerDeal,
+            source_entity=request.user.customer_profile,
+            target_entity=serializer.validated_data["dealership"],
+            validated_data=serializer.validated_data
+        )
+
+        read_serializer = CustomerDealReadSerializer(deal, context={"request": request})
+        return Response(read_serializer.data, status=status.HTTP_201_CREATED)

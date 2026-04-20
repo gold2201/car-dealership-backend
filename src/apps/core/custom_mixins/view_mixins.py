@@ -8,6 +8,8 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import Serializer
 
+from src.apps.core.permissions import IsEmailVerified
+
 
 class ProfileMixin(mixins.CreateModelMixin, viewsets.GenericViewSet):
     profile_attr: ClassVar[str]
@@ -19,9 +21,9 @@ class ProfileMixin(mixins.CreateModelMixin, viewsets.GenericViewSet):
 
     def get_permissions(self):
         if self.action == "create":
-            return [IsAuthenticated()]
+            return [IsAuthenticated(), IsEmailVerified()]
         if self.role_permission_class:
-            return [IsAuthenticated(), self.role_permission_class()]
+            return [IsAuthenticated(), IsEmailVerified(), self.role_permission_class()]
         return super().get_permissions()
 
     def get_serializer_class(self):

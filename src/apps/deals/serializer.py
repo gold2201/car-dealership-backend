@@ -69,8 +69,6 @@ class SupplierDealWriteSerializer(BaseDealWriteSerializer):
             "dealership",
             "car_model",
             "quantity",
-            "price_per_unit",
-            "deal_date"
         )
 
 class SupplierDealReadSerializer(BaseDealReadSerializer):
@@ -109,5 +107,6 @@ class CustomerDealReadSerializer(BaseDealReadSerializer):
             *BaseDealReadSerializer.Meta.fields,
             "dealership",
             "customer",
-            "stock_item"
+            "stock_item",
+            "quantity",
         )

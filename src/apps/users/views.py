@@ -1,14 +1,38 @@
-from django.contrib.auth import authenticate
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from django.contrib.auth import authenticate, get_user_model
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from src.apps.users.serializer import UserSerializer
+from src.apps.users.services.email_service import send_verification_email, verify_email_token
+from src.apps.users.throttling import ResendEmailThrottle
 
+User = get_user_model()
 
 @extend_schema_view(
+    verify=extend_schema(
+        description="Verify user email using token sent to email",
+        parameters=[
+            OpenApiParameter(
+                name="token",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description="Email verification token",
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(
+                response=OpenApiTypes.OBJECT,
+                description="Email verified successfully"
+            ),
+        },
+        tags = ["users"],
+    ),
     register=extend_schema(
         request=UserSerializer,
         responses={201:UserSerializer},
@@ -25,13 +49,64 @@ from src.apps.users.serializer import UserSerializer
 class UserAuthViewSet(viewsets.GenericViewSet):
     serializer_class = UserSerializer
 
+    @action(detail=False, methods=["get"])
+    def verify(self, request):
+        token = request.query_params.get("token")
+
+        if not token:
+            return Response({"error": "Token required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user_id = verify_email_token(token)
+            user = User.objects.get(pk=user_id)
+
+            user.email_verified = True
+            user.save(update_fields=["email_verified"])
+
+            return Response({"message": "Email verified successfully"}, status=status.HTTP_200_OK)
+        except User.DoesNotExist:
+            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(
+        detail=False,
+        methods=["post"],
+        permission_classes=[IsAuthenticated],
+        throttle_classes=[ResendEmailThrottle],
+    )
+    def resend_email_verify(self, request):
+        user = request.user
+        if user.email_verified:
+            return Response({"message": "Email already verified"}, status=status.HTTP_400_BAD_REQUEST)
+
+        send_verification_email(user)
+
+        return Response(
+            {
+                "message": "Check your email to verify account"
+            },
+            status=status.HTTP_201_CREATED
+        )
+
+
+
     @action(detail=False, methods=["post"])
     def sign_up(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+
+        user.email_verified = False
+        user.save(update_fields=["email_verified"])
+
+        send_verification_email(user)
+
         return Response(
-            {"user": UserSerializer(user).data},
+            {
+                "user": UserSerializer(user).data,
+                "message": "Check your email to verify account"
+            },
             status=status.HTTP_201_CREATED
         )
 
