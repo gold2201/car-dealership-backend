@@ -1,17 +1,11 @@
+import os
+
 from celery import Celery
 
-app = Celery(
-    "redis",
-    broker="redis://redis:6379/1",
-    backend="redis://redis:6379/2",
-)
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "src.config.settings")
 
-app.conf.update(
-    task_queues={
-        "offers": {},
-        "suppliers": {},
-        "analytics": {}
-    }
-)
+app = Celery("src")
+
+app.config_from_object("django.conf:settings", namespace="CELERY")
 
 app.autodiscover_tasks()

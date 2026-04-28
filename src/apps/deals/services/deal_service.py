@@ -29,11 +29,11 @@ def validate_deal(quantity, stock_item, source_entity):
     return total_amount
 
 
-def prepare_deal_data(deal_class, source_entity, target_entity, stock_item, validated_data, total_amount):
+def prepare_deal_data(deal_class, source_entity, target_entity, stock_item, validated_data):
     deal_data = {
         "car_model": validated_data["car_model"],
         "quantity": validated_data["quantity"],
-        "price_per_unit": stock_item.price,
+        "price_per_unit": validated_data.get("price_per_unit", stock_item.price),
         "deal_date": validated_data["deal_date"],
         "status": deal_class.Status.PENDING
     }
@@ -74,7 +74,7 @@ def deal_service(deal_class, source_entity, target_entity, validated_data):
 
         deal_data = prepare_deal_data(
             deal_class, source_entity, target_entity,
-            stock_item, validated_data, total_amount
+            stock_item, validated_data
         )
 
         deal = deal_class.objects.create(**deal_data)
