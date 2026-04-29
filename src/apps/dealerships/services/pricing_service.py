@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from src.apps.catalog.models import CarModel
 from src.apps.promotions.models import Promotion
-from src.apps.suppliers.models import SupplierCarOffer, SupplierProfile
+from src.apps.suppliers.models import SupplierCarOffer
 
 
 def get_best_supplier_for_car(car_model, quantity, promo_map):
@@ -33,34 +33,49 @@ def get_best_supplier_for_car(car_model, quantity, promo_map):
     return offers_with_price[0] if offers_with_price else None
 
 
-def get_active_promotions_map():
+def get_active_promotions_map(owner_model=None, promotion_type=None):
     now = timezone.now().date()
-    supplier_ct = ContentType.objects.get_for_model(SupplierProfile)
 
-    promotions = Promotion.objects.filter(
-        owner_type=supplier_ct,
-        promotion_type=Promotion.PromotionType.SUPPLIER,
-        start_date__lte=now,
-        end_date__gte=now,
-    ).select_related("car_model", "car_brand")
+    filters = {
+        "start_date__lte": now,
+        "end_date__gte": now,
+    }
+
+    if owner_model:
+        owner_ct = ContentType.objects.get_for_model(owner_model)
+        filters["owner_type"] = owner_ct
+
+    if promotion_type:
+        filters["promotion_type"] = promotion_type
+
+    promotions = Promotion.objects.filter(**filters).select_related("car_model", "car_brand")
 
     promo_map = defaultdict(list)
     for promotion in promotions:
         key = (promotion.owner_id, promotion.car_model_id, promotion.car_brand_id)
         promo_map[key].append(promotion)
+
     return promo_map
 
 
-def get_final_price_with_promotions(offer, quantity, promo_map):
-    final_price = offer.price
-    supplier_id = offer.supplier_id
-    car_model_id = offer.car_model_id
-    car_brand_id = offer.car_model.brand_id
+def get_final_price_with_promotions(offer_or_stock, quantity, promo_map):
+    final_price = offer_or_stock.price
+
+    if hasattr(offer_or_stock, "supplier_id"):
+        owner_id = offer_or_stock.supplier_id
+        car_model_id = offer_or_stock.car_model_id
+        car_brand_id = offer_or_stock.car_model.brand_id
+    elif hasattr(offer_or_stock, "dealership_id"):
+        owner_id = offer_or_stock.dealership_id
+        car_model_id = offer_or_stock.car_model_id
+        car_brand_id = offer_or_stock.car_model.brand_id
+    else:
+        return final_price
 
     promotion = []
-    promotion += promo_map.get((supplier_id, car_model_id, None), [])
-    promotion += promo_map.get((supplier_id, None, car_brand_id), [])
-    promotion += promo_map.get((supplier_id, None, None), [])
+    promotion += promo_map.get((owner_id, car_model_id, None), [])
+    promotion += promo_map.get((owner_id, None, car_brand_id), [])
+    promotion += promo_map.get((owner_id, None, None), [])
 
     if promotion:
         best_promo = max(promotion, key=lambda p: p.discount_percent)

@@ -166,6 +166,7 @@ CELERY_TASK_DEFAULT_QUEUE = "offers"
 CELERY_TASK_ROUTES = {
     "src.apps.dealerships.tasks.purchase_task.*": {"queue": "suppliers"},
     "src.apps.dealerships.tasks.supplier_task.*": {"queue": "analytics"},
+    "src.apps.customers.tasks.customer_offer_task.*": {"queue": "offers"},
 }
 
 CELERY_BEAT_SCHEDULE = {
