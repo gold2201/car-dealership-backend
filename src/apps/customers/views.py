@@ -1,6 +1,7 @@
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from src.apps.core.custom_mixins.view_mixins import DestroyMixin, ProfileMixin
 from src.apps.core.permissions import IsCustomer
@@ -10,7 +11,9 @@ from src.apps.customers.serializer import (
     CustomerOfferWriteSerializer,
     CustomerProfileReadSerializer,
     CustomerProfileWriteSerializer,
+    CustomerStatsReadSerializer,
 )
+from src.apps.customers.services.customer_stat_service import customer_stats_service
 from src.apps.customers.tasks.customer_offer_task import process_offers_task
 
 
@@ -88,3 +91,24 @@ class CustomerOfferViewSet(
         offer = serializer.save()
         process_offers_task.delay(offer.id)
 
+
+@extend_schema_view(
+    retrieve=extend_schema(
+        description="Retrieve statistics for the authenticated customer.",
+        responses={200: CustomerStatsReadSerializer},
+        tags=["customers/stats"],
+    )
+)
+class CustomerStatsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    permission_classes = (IsAuthenticated, IsCustomer)
+    serializer_class = CustomerStatsReadSerializer
+
+    def get_object(self):
+        return customer_stats_service.get_or_create_customer_stats(
+            self.request.user.customer_profile
+        )
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data, status=status.HTTP_200_OK)

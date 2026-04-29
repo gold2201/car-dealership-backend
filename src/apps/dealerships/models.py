@@ -5,8 +5,6 @@ from django_countries.fields import CountryField
 
 from src.apps.catalog.models import BodyType, EngineType
 from src.apps.core.models import BaseModel
-from src.apps.customers.models import CustomerProfile
-from src.apps.suppliers.models import SupplierProfile
 from src.apps.users.models import User
 
 
@@ -40,7 +38,7 @@ class DealershipPreferredCharacteristic(BaseModel):
 class DealershipBestOffer(BaseModel):
     dealership = models.ForeignKey(DealershipProfile, on_delete=models.CASCADE, related_name="best_suppliers_offer")
     car_model = models.ForeignKey("catalog.CarModel", on_delete=models.CASCADE)
-    supplier = models.ForeignKey(SupplierProfile, on_delete=models.CASCADE)
+    supplier = models.ForeignKey("suppliers.SupplierProfile", on_delete=models.CASCADE)
     price = models.DecimalField(max_digits=12, decimal_places=2)
 
     def __str__(self):
@@ -48,10 +46,23 @@ class DealershipBestOffer(BaseModel):
 
 class DealershipCustomerStat(BaseModel):
     dealership = models.ForeignKey(DealershipProfile, on_delete=models.CASCADE, related_name="customer_stat")
-    customer = models.ForeignKey(CustomerProfile, on_delete=models.CASCADE)
+    customer = models.ForeignKey("customers.CustomerProfile", on_delete=models.CASCADE)
     purchases_count = models.PositiveIntegerField(default=0)
     total_spent = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
     last_purchase_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.customer.first_name} has {self.total_spent}"
+
+
+class DealershipStats(BaseModel):
+    dealership = models.OneToOneField(DealershipProfile,on_delete=models.CASCADE, related_name="stats")
+    total_revenue = models.DecimalField(max_digits=12,decimal_places=2,default=Decimal("0.00"))
+    total_cars_sold = models.PositiveIntegerField(default=0)
+    total_spent_on_suppliers = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    total_cars_bought_from_suppliers = models.PositiveIntegerField(default=0)
+    net_profit = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"),)
+
+    def __str__(self):
+        return f"Stats for {self.dealership.name}"
+

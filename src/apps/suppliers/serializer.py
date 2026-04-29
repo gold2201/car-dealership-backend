@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from src.apps.catalog.serializer import CarModelReadSerializer
 from src.apps.core.custom_mixins import serializer_mixins
-from src.apps.suppliers.models import SupplierCarOffer, SupplierProfile
+from src.apps.suppliers.models import SupplierCarOffer, SupplierProfile, SupplierStats
 from src.apps.users.models import UserRole
 
 
@@ -89,3 +89,20 @@ class SupplierCarOfferReadSerializer(serializers.ModelSerializer):
         fields = ("id","supplier","car_model","price","quantity_available", "updated_at", "created_at")
         read_only_fields = fields
 
+
+class SupplierStatsReadSerializer(serializers.ModelSerializer):
+    supplier = SupplierProfileReadSerializer(read_only=True)
+
+    class Meta:
+        model = SupplierStats
+        fields = (
+            "id",
+            "supplier",
+            "total_sales",
+            "total_cars_sold",
+            "active_dealerships",
+            "best_dealership",
+            "updated_at",
+            "created_at",
+        )
+        read_only_fields = fields

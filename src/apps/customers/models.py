@@ -29,3 +29,22 @@ class Offer(BaseModel):
 
     def __str__(self):
         return f"Offer from {self.customer.user.email} to buy {self.car_model} with a price of up to {self.max_price}$"
+
+
+class CustomerStats(BaseModel):
+    customer = models.OneToOneField(CustomerProfile, on_delete=models.CASCADE, related_name="stats")
+    total_spent = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    total_purchases = models.PositiveIntegerField(default=0)
+    total_cars_bought = models.PositiveIntegerField(default=0)
+    favorite_dealership = models.ForeignKey(
+        "dealerships.DealershipProfile",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="favorite",
+    )
+
+    last_purchase_date = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Stats for {self.customer.user.email}"

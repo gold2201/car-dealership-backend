@@ -1,13 +1,13 @@
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from src.apps.core.custom_mixins.view_mixins import DestroyMixin, ProfileMixin
 from src.apps.core.permissions import IsDealership
 from src.apps.dealerships.models import (
     DealershipBestOffer,
     DealershipCarStock,
-    DealershipCustomerStat,
     DealershipPreferredCharacteristic,
     DealershipProfile,
 )
@@ -15,12 +15,13 @@ from src.apps.dealerships.serializer import (
     DealershipBestOfferReadSerializer,
     DealershipCarReadStockSerializer,
     DealershipCarWriteStockSerializer,
-    DealershipCustomerStatReadSerializer,
     DealershipPreferredCharacteristicReadSerializer,
     DealershipPreferredCharacteristicWriteSerializer,
     DealershipProfileReadSerializer,
     DealershipProfileWriteSerializer,
+    DealershipStatsReadSerializer,
 )
+from src.apps.dealerships.services.dealership_stat_service import dealership_stats_service
 
 
 @extend_schema_view(
@@ -225,30 +226,23 @@ class DealershipBestOfferViewSet(
             "car_model", "supplier"
         )
 
-
 @extend_schema_view(
-    list=extend_schema(
-        description="Retrieve all customer statistics for the authenticated dealership. ",
-        responses={
-            200: DealershipCustomerStatReadSerializer(many=True)
-        },
-        tags=["dealerships/customer-stats"],
-    ),
     retrieve=extend_schema(
-        description="Get detailed statistics for a specific customer by ID.",
-        responses={
-            200: DealershipCustomerStatReadSerializer
-        },
-        tags=["dealerships/customer-stats"],
+        description="Retrieve statistics for the authenticated dealership.",
+        responses={200: DealershipStatsReadSerializer},
+        tags=["dealerships/stats"],
     )
 )
-class DealershipCustomerStatViewSet(
-    mixins.ListModelMixin,
-    mixins.RetrieveModelMixin,
-    viewsets.GenericViewSet
-):
+class DealershipStatsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     permission_classes = (IsAuthenticated, IsDealership)
-    serializer_class = DealershipCustomerStatReadSerializer
+    serializer_class = DealershipStatsReadSerializer
 
-    def get_queryset(self):
-        return DealershipCustomerStat.objects.filter(dealership__user=self.request.user).select_related("customer")
+    def get_object(self):
+        return dealership_stats_service.get_or_create_dealership_stats(
+            self.request.user.dealership_profile
+        )
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data, status=status.HTTP_200_OK)

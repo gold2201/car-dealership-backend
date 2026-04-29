@@ -3,7 +3,7 @@ from typing import ClassVar
 from rest_framework import serializers
 
 from src.apps.core.custom_mixins import serializer_mixins
-from src.apps.customers.models import CustomerProfile, Offer
+from src.apps.customers.models import CustomerProfile, CustomerStats, Offer
 from src.apps.users.models import UserRole
 
 
@@ -63,3 +63,29 @@ class CustomerOfferReadSerializer(serializers.ModelSerializer):
         model = Offer
         fields = ("id", "customer", "car_model", "max_price", "updated_at", "created_at")
         read_only_fields = fields
+
+
+class CustomerStatsReadSerializer(serializers.ModelSerializer):
+    customer = CustomerProfileReadSerializer(read_only=True)
+    average_check = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CustomerStats
+        fields = (
+            "id",
+            "customer",
+            "total_spent",
+            "total_purchases",
+            "total_cars_bought",
+            "favorite_dealership",
+            "last_purchase_date",
+            "average_check",
+            "updated_at",
+            "created_at",
+        )
+        read_only_fields = fields
+
+    def get_average_check(self, obj):
+        if obj.total_purchases > 0:
+            return round(obj.total_spent / obj.total_purchases, 2)
+        return 0.00

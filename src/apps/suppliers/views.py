@@ -1,7 +1,8 @@
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
-from rest_framework import mixins, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from src.apps.core.custom_mixins.view_mixins import DestroyMixin, ProfileMixin
 from src.apps.core.permissions import IsSupplier
@@ -12,7 +13,9 @@ from src.apps.suppliers.serializer import (
     SupplierCarOfferWriteSerializer,
     SupplierProfileReadSerializer,
     SupplierProfileWriteSerializer,
+    SupplierStatsReadSerializer,
 )
+from src.apps.suppliers.services.supplier_stat_service import supplier_stats_service
 
 
 @extend_schema_view(
@@ -117,5 +120,25 @@ class SupplierCarOfferViewSet(
             return SupplierCarOfferReadSerializer
 
 
+@extend_schema_view(
+    retrieve=extend_schema(
+        description="Retrieve statistics for the authenticated supplier.",
+        responses={200: SupplierStatsReadSerializer},
+        tags=["suppliers/stats"],
+    )
+)
+class SupplierStatsViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    permission_classes = (IsAuthenticated, IsSupplier)
+    serializer_class = SupplierStatsReadSerializer
+
+    def get_object(self):
+        return supplier_stats_service.get_or_create_supplier_stats(
+            self.request.user.supplier_profile
+        )
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
