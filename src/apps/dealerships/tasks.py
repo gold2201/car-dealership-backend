@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
 from django.db.models.aggregates import Sum
 from django.utils import timezone
 
@@ -70,69 +71,87 @@ def purchase_cars_task():
 
 
 def process_preferred_models(dealership, promo_map, stocks_by_dealership):
-    preferred_list = dealership.preferred_characteristic.all()
+    preferred_list = list(dealership.preferred_characteristic.all())
+    if not preferred_list:
+        return
 
     stocks_map = stocks_by_dealership.get(dealership.id, {})
 
-    processed_models = set()
-
+    filter_pairs = set()
     for pref in preferred_list:
-        offers = get_matching_supplier_cars(pref)
+        filter_pairs.add((pref.engine_type, pref.body_type))
 
-        for offer in offers:
-            try:
-                if offer.car_model.id in processed_models:
-                    continue
+    q_offers = Q()
+    for engine_type, body_type in filter_pairs:
+        q_offers |= Q(car_model__engine_type=engine_type, car_model__body_type=body_type)
 
-                stock = stocks_map.get(offer.car_model.id, 0)
-
-                quantity = calculate_preferred_quantity(stock)
-
-                if quantity == 0:
-                    continue
-
-                best_supplier = get_best_supplier_for_car(offer.car_model, quantity, promo_map)
-
-                if not best_supplier:
-                    logger.warning(f"Dealership {dealership.name}: No supplier with {offer.car_model.name} found")
-                    continue
-
-                create_purchase(
-                    dealership=dealership,
-                    supplier=best_supplier["supplier"],
-                    car_model=offer.car_model,
-                    quantity=quantity,
-                    final_price=best_supplier["final_price"],
-                    reason="preferred_model",
-                )
-
-                processed_models.add(offer.car_model.id)
-
-                logger.info(
-                    f"Dealership {dealership.id}: Purchased {quantity} of {offer.car_model.name} "
-                    f"from {best_supplier['supplier'].name}"
-                )
-
-            except Exception as e:
-                logger.error(
-                    f"Error processing {offer.car_model.name} for dealership {dealership.id}: {e}", exc_info=True
-                )
-
-
-def get_matching_supplier_cars(preferred_characteristics):
-    queryset = SupplierCarOffer.objects.filter(
-        car_model__engine_type=preferred_characteristics.engine_type,
-        car_model__body_type=preferred_characteristics.body_type,
+    all_offers = SupplierCarOffer.objects.filter(
+        q_offers,
         quantity_available__gt=0,
         supplier__is_active=True,
     ).select_related("supplier", "car_model")
 
-    if preferred_characteristics.preferences:
-        for key, value in preferred_characteristics.preferences.items():
-            if key in [f.name for f in CarModel._meta.get_fields()]:
-                queryset = queryset.filter(**{f"car_model__{key}": value})
+    offers_by_pref_id = defaultdict(list)
+    for offer in all_offers:
+        for pref in preferred_list:
+            if offer.car_model.engine_type != pref.engine_type or offer.car_model.body_type != pref.body_type:
+                continue
 
-    return queryset
+            if pref.preferences:
+                match = True
+                for key, value in pref.preferences.items():
+                    if key in [f.name for f in CarModel._meta.get_fields()]:
+                        if getattr(offer.car_model, key, None) != value:
+                            match = False
+                            break
+                if not match:
+                    continue
+
+            offers_by_pref_id[pref.id].append(offer)
+
+    needed_models = {}
+    processed_models = set()
+
+    for pref in preferred_list:
+        for offer in offers_by_pref_id.get(pref.id, []):
+            if offer.car_model_id in processed_models:
+                continue
+
+            stock = stocks_map.get(offer.car_model_id, 0)
+            quantity = calculate_preferred_quantity(stock)
+            if quantity == 0:
+                continue
+
+            if offer.car_model_id not in needed_models:
+                needed_models[offer.car_model_id] = (offer.car_model, quantity)
+            processed_models.add(offer.car_model_id)
+
+    if not needed_models:
+        return
+
+    best_suppliers = get_best_suppliers(list(needed_models.values()), promo_map)
+
+    for car_model_id, (car_model, quantity) in needed_models.items():
+        best = best_suppliers.get(car_model_id)
+        if not best:
+            logger.warning(f"Dealership {dealership.name}: No supplier for {car_model.name}")
+            continue
+
+        try:
+            create_purchase(
+                dealership=dealership,
+                supplier=best["supplier"],
+                car_model=car_model,
+                quantity=quantity,
+                final_price=best["final_price"],
+                reason="preferred_model",
+            )
+            logger.info(
+                f"Dealership {dealership.id}: Purchased {quantity} of {car_model.name} "
+                f"from {best['supplier'].name}"
+            )
+        except Exception as e:
+            logger.error(f"Error creating purchase for {car_model.name}: {e}", exc_info=True)
 
 
 def calculate_preferred_quantity(stock, min_required_stock=10):
@@ -148,39 +167,45 @@ def process_demand_models(dealership, promo_map, sales_by_dealership, stocks_by_
 
     stocks_map = stocks_by_dealership.get(dealership.id, {})
 
+    needed_models = {}
+
     for car_model_id, sold in sales_map.items():
         car_model = car_models_map.get(car_model_id)
         if not car_model:
             continue
 
         stock = stocks_map.get(car_model_id, 0)
-
         demand_data = calculate_demand_for_model(sold=sold, stock=stock, days=30)
 
         if demand_data["avg_daily_sales"] == 0:
             continue
-
         if demand_data["avg_days_of_stock"] >= MIN_DAYS_THRESHOLD:
             continue
 
         quantity = calculate_order_quantity(demand_data, stock)
-
         if quantity <= 0:
             continue
 
-        best_supplier = get_best_supplier_for_car(car_model, quantity, promo_map)
+        needed_models[car_model_id] = (car_model, quantity)
 
-        if not best_supplier:
+    if not needed_models:
+        return
+
+    best_suppliers = get_best_suppliers(list(needed_models.values()), promo_map)
+
+    for car_model_id, (car_model, quantity) in needed_models.items():
+        best = best_suppliers.get(car_model_id)
+        if not best:
             logger.warning(f"No supplier for {car_model.name}")
             continue
 
         try:
             create_purchase(
                 dealership=dealership,
-                supplier=best_supplier["supplier"],
+                supplier=best["supplier"],
                 car_model=car_model,
                 quantity=quantity,
-                final_price=best_supplier["final_price"],
+                final_price=best["final_price"],
                 reason="low_stock_demand",
             )
         except Exception:
@@ -199,31 +224,49 @@ def calculate_demand_for_model(sold, stock, days=30):
 
 def calculate_order_quantity(demand_data, stock):
     avg_daily_sales = demand_data["avg_daily_sales"]
-
     target_stock = avg_daily_sales * TARGET_DAYS
-
     needed = target_stock - stock
-
     return max(0, int(needed))
 
 
-def get_best_supplier_for_car(car_model, quantity, promo_map):
+def get_best_suppliers(model_quantity_pairs, promo_map):
+    if not model_quantity_pairs:
+        return {}
+
+    q_filter = Q()
+
+    quantities = {}
+    for car_model, quantity in model_quantity_pairs:
+        quantities[car_model.id] = quantity
+        q_filter |= Q(car_model_id=car_model.id, quantity_available__gte=quantity)
+
     offers = SupplierCarOffer.objects.filter(
-        car_model=car_model, quantity_available__gte=quantity, supplier__is_active=True
-    ).select_related("supplier")
+        q_filter,
+        supplier__is_active=True,
+    ).select_related("supplier", "car_model")
 
-    offers = list(offers)
-    if not offers:
-        return None
-
-    offers_with_price = []
+    offers_by_model = defaultdict(list)
     for offer in offers:
-        final_price = get_final_price_with_promotions(offer, quantity, promo_map)
-        offers_with_price.append({"supplier": offer.supplier, "offer": offer, "final_price": final_price})
+        offers_by_model[offer.car_model_id].append(offer)
 
-    offers_with_price.sort(key=lambda x: x["final_price"])
+    result = {}
+    for car_model_id, offer_list in offers_by_model.items():
+        quantity = quantities[car_model_id]
+        best_offer = None
+        best_price = None
+        for offer in offer_list:
+            final_price = get_final_price_with_promotions(offer, quantity, promo_map)
+            if best_price is None or final_price < best_price:
+                best_price = final_price
+                best_offer = offer
+        if best_offer:
+            result[car_model_id] = {
+                "supplier": best_offer.supplier,
+                "final_price": best_price,
+                "offer": best_offer,
+            }
 
-    return offers_with_price[0] if offers_with_price else None
+    return result
 
 
 def get_active_promotions_map():
@@ -285,8 +328,8 @@ def create_purchase(dealership, supplier, car_model, quantity, final_price, reas
 
     deal = deal_service(
         deal_class=SupplierDeal,
-        source_entity=dealership,  # Покупатель
-        target_entity=supplier,  # Продавец
+        source_entity=dealership,
+        target_entity=supplier,
         validated_data=deal_data,
     )
 

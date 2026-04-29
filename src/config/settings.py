@@ -4,6 +4,7 @@ from pathlib import Path
 
 from celery.schedules import crontab
 from dotenv import load_dotenv
+from kombu import Queue
 
 load_dotenv()
 
@@ -154,32 +155,23 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 30 * 60
 CELERY_TASK_SOFT_TIME_LIMIT = 25 * 60
 
-CELERY_TASK_QUEUES = {
-    "offers": {
-        "exchange": "offers",
-        "exchange_type": "direct",
-        "routing_key": "offers",
-    },
-    "suppliers": {
-        "exchange": "suppliers",
-        "exchange_type": "direct",
-        "routing_key": "suppliers",
-    },
-    "analytics": {
-        "exchange": "analytics",
-        "exchange_type": "direct",
-        "routing_key": "analytics",
-    },
-}
+CELERY_TASK_QUEUES = (
+    Queue("offers", routing_key="offers"),
+    Queue("suppliers", routing_key="suppliers"),
+    Queue("analytics", routing_key="analytics"),
+)
+
 CELERY_TASK_DEFAULT_QUEUE = "offers"
+
+CELERY_TASK_ROUTES = {
+    "src.apps.dealerships.tasks.*": {"queue": "suppliers"},
+}
 
 CELERY_BEAT_SCHEDULE = {
     "purchase-cars-every-10-minutes": {
-        "task": "src.apps.dealerships.tasks.purchase_cars_task",
+        "task": "src.apps.dealerships.tasks",
         "schedule": crontab(minute="*/10"),
-        "options": {
-            "queue": "suppliers",
-        }
+        "options": {"queue": "suppliers",}
     },
 }
 
