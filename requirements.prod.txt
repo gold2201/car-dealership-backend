@@ -57,3 +57,4 @@ urllib3==1.26.20
 vine==5.1.0
 wcwidth==0.6.0
 gunicorn==25.3.0
+elastic-apm==6.25.0

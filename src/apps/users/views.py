@@ -33,17 +33,25 @@ User = get_user_model()
         },
         tags = ["users"],
     ),
-    register=extend_schema(
+    resend_email_verify=extend_schema(
+        responses={
+            201: OpenApiResponse(description="Verification email sent"),
+            400: OpenApiResponse(description="Email already verified"),
+        },
+        tags=["users"],
+        description="Resend verification email"
+    ),
+    sign_up=extend_schema(
         request=UserSerializer,
         responses={201:UserSerializer},
-        tags=["users"],
-        description="User registration endpoint"
+        description="User registration endpoint",
+        tags=["users"]
     ),
-    login=extend_schema(
+    sign_in=extend_schema(
         request=UserSerializer,
         responses={200: UserSerializer},
-        tags=["users"],
-        description="User login endpoint"
+        description="User login endpoint",
+        tags=["users"]
     )
 )
 class UserAuthViewSet(viewsets.GenericViewSet):
@@ -63,7 +71,13 @@ class UserAuthViewSet(viewsets.GenericViewSet):
             user.email_verified = True
             user.save(update_fields=["email_verified"])
 
-            return Response({"message": "Email verified successfully"}, status=status.HTTP_200_OK)
+            refresh_token = RefreshToken.for_user(user)
+
+            return Response({
+                "message": "Email verified successfully",
+                "access": str(refresh_token.access_token),
+                "refresh": str(refresh_token),
+            }, status=status.HTTP_200_OK)
         except User.DoesNotExist:
             return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
         except ValueError as e:

@@ -3,7 +3,6 @@ from django.contrib import admin
 from .models import (
     DealershipBestOffer,
     DealershipCarStock,
-    DealershipCustomerStat,
     DealershipPreferredCharacteristic,
     DealershipProfile,
 )
@@ -23,11 +22,6 @@ class DealershipBestOfferInline(admin.TabularInline):
     extra = 0
     autocomplete_fields = ("car_model", "supplier")
 
-class DealershipCustomerStatInline(admin.TabularInline):
-    model = DealershipCustomerStat
-    extra = 0
-    autocomplete_fields = ("customer",)
-
 @admin.register(DealershipProfile)
 class DealershipProfileAdmin(admin.ModelAdmin):
     list_display = ("name", "location", "balance", "is_active")
@@ -37,7 +31,6 @@ class DealershipProfileAdmin(admin.ModelAdmin):
         DealershipCarStockInline,
         DealershipPreferredCharacteristicInline,
         DealershipBestOfferInline,
-        DealershipCustomerStatInline,
     )
 
 @admin.register(DealershipCarStock)
@@ -59,8 +52,3 @@ class DealershipBestOfferAdmin(admin.ModelAdmin):
     list_filter = ("dealership", "supplier")
     autocomplete_fields = ("dealership", "car_model", "supplier")
 
-@admin.register(DealershipCustomerStat)
-class DealerShipCustomerStatAdmin(admin.ModelAdmin):
-    list_display = ("dealership", "customer", "purchases_count", "total_spent", "last_purchase_date")
-    list_filter = ("dealership",)
-    autocomplete_fields = ("dealership", "customer")

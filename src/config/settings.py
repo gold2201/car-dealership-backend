@@ -18,7 +18,7 @@ SECRET_KEY = os.getenv("SECRET_KEY", "your_super-key")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS: list[str] = ["127.0.0.1"]
+ALLOWED_HOSTS: list[str] = ["127.0.0.1", "localhost"]
 
 # Application definition
 
@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "elasticapm.contrib.django",
     "rest_framework",
     "drf_spectacular",
     "django_filters",
@@ -45,6 +46,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "elasticapm.contrib.django.middleware.TracingMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -171,12 +173,12 @@ CELERY_TASK_ROUTES = {
 CELERY_BEAT_SCHEDULE = {
     "purchase-cars-every-10-minutes": {
         "task": "src.apps.dealerships.tasks.purchase_task.purchase_cars_task",
-        "schedule": crontab(minute="*/10"),
+        "schedule": crontab(minute="*/2"),
         "options": {"queue": "suppliers",}
     },
     "updating-the-best-prices-every-60-minutes": {
         "task": "src.apps.dealerships.tasks.supplier_task.update_best_suppliers_task",
-        "schedule": crontab(minute=0),
+        "schedule": crontab(minute="*/2"),
         "options": {"queue": "analytics",}
     },
 }
@@ -223,6 +225,13 @@ LOGGING = {
     },
 }
 
+ELASTIC_APM = {
+    "SERVICE_NAME": "drf-app",
+    "SERVER_URL": "http://apm-server:8200",
+    "DEBUG": DEBUG,
+    "ENVIRONMENT": "production" if not DEBUG else "development",
+}
+
 # Internationalization
 
 LANGUAGE_CODE = "en-us"
@@ -234,6 +243,7 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Static files
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")

@@ -8,6 +8,7 @@ services:
       - 8000
     volumes:
       - .:/app
+      - static_volume:/app/src/staticfiles
     ports:
       - "8000:8000"
     environment:
@@ -25,9 +26,9 @@ services:
     image: nginx:1.28.3-alpine
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/app/src/staticfiles:ro
     ports:
       - "80:80"
-      - "443:443"
     depends_on:
       - app
 
@@ -156,6 +157,7 @@ services:
       - "5601:5601"
     environment:
       ELASTICSEARCH_HOSTS: "http://elasticsearch:9200"
+      XPACK_FLEET_ENABLED: "false"
     depends_on:
       elasticsearch:
         condition: service_started
@@ -171,7 +173,20 @@ services:
       logstash:
         condition: service_started
 
+  apm-server:
+    image: docker.elastic.co/apm/apm-server:7.17.21
+    container_name: apm-server
+    ports:
+      - "8200:8200"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - APM_SERVER_SSL_ENABLED=false
+    depends_on:
+      elasticsearch:
+        condition: service_started
+
 volumes:
   postgres_data:
   redis_data:
   es_data:
+  static_volume:

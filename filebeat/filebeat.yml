@@ -7,8 +7,10 @@ filebeat.inputs:
     app: car-dealership
   fields_under_root: true
 
-output.logstash:
-  hosts: ["logstash:5044"]
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  username: elastic
+  password: 123456
 
 logging.level: info
 logging.to_files: true
@@ -16,4 +18,3 @@ logging.files:
   path: /var/log/filebeat
   name: filebeat.log
   keepfiles: 7
-

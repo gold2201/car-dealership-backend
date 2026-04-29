@@ -34,7 +34,8 @@ repos:
           "celery",
           "types-redis",
           "kombu",
-          "redis"
+          "redis",
+          "elastic-apm"
         ]
 
 
