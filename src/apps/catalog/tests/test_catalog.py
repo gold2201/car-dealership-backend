@@ -157,4 +157,3 @@ class CarModelAPITests(TestCase):
         self.assertTrue(CarModel.objects.filter().exists())
         self.model.refresh_from_db()
         self.assertFalse(self.model.is_active)
-

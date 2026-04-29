@@ -8,7 +8,7 @@ from src.apps.deals.models import CustomerDeal
 
 @pytest.fixture
 def mock_create_purchase(mocker):
-    return mocker.patch("src.apps.dealerships.tasks.create_purchase")
+    return mocker.patch("src.apps.dealerships.services.purchase_service.create_purchase")
 
 
 @pytest.fixture

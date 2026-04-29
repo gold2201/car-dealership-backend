@@ -185,39 +185,37 @@ class CarBrandRetrieveUpdateDestroyAPIView(PublicGetAdminWriteAPIView):
     ),
 )
 class CarModelListCreateAPIView(PublicGetAdminWriteAPIView):
-    class CarModelListCreateAPIView(PublicGetAdminWriteAPIView):
+    def get_queryset(self):
+        queryset = CarModel.objects.select_related("brand")
 
-        def get_queryset(self):
-            queryset = CarModel.objects.select_related("brand")
+        serializer = CarModelFilterSerializer(data=self.request.query_params)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
-            serializer = CarModelFilterSerializer(data=self.request.query_params)
-            serializer.is_valid(raise_exception=True)
-            data = serializer.validated_data
+        q_filter = Q()
 
-            q_filter = Q()
+        if brand := data.get("brand"):
+            q_filter &= Q(brand__name__iexact=brand)
 
-            if brand := data.get("brand"):
-                q_filter &= Q(brand__name__iexact=brand)
+        if name := data.get("name"):
+            q_filter &= Q(name__iexact=name)
 
-            if name := data.get("name"):
-                q_filter &= Q(name__iexact=name)
+        if year := data.get("year"):
+            q_filter &= Q(year=year)
 
-            if year := data.get("year"):
-                q_filter &= Q(year=year)
+        if engine_type := data.get("engine_type"):
+            q_filter &= Q(engine_type__iexact=engine_type)
 
-            if engine_type := data.get("engine_type"):
-                q_filter &= Q(engine_type__iexact=engine_type)
+        if body_type := data.get("body_type"):
+            q_filter &= Q(body_type__iexact=body_type)
 
-            if body_type := data.get("body_type"):
-                q_filter &= Q(body_type__iexact=body_type)
+        if min_hp := data.get("min_horse_power"):
+            q_filter &= Q(horse_power__gte=min_hp)
 
-            if min_hp := data.get("min_horse_power"):
-                q_filter &= Q(horse_power__gte=min_hp)
+        if max_hp := data.get("max_horse_power"):
+            q_filter &= Q(horse_power__lte=max_hp)
 
-            if max_hp := data.get("max_horse_power"):
-                q_filter &= Q(horse_power__lte=max_hp)
-
-            return queryset.filter(q_filter)
+        return queryset.filter(q_filter)
 
     def get(self, request):
         queryset = self.get_queryset()

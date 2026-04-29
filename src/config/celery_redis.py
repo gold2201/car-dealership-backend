@@ -8,4 +8,4 @@ app = Celery("src")
 
 app.config_from_object("django.conf:settings", namespace="CELERY")
 
-app.autodiscover_tasks()
+app.autodiscover_tasks(["src.apps.dealerships.tasks.purchase_task", "src.apps.dealerships.tasks.supplier_task"])

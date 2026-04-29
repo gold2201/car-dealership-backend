@@ -26,10 +26,13 @@ def auth_api_client(api_client):
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(
+    user = User.objects.create_user(
         email=fake.email(),
         password="strong_password"
     )
+    user.email_verified = True
+    user.save(update_fields=["email_verified"])
+    return user
 
 @pytest.fixture
 def customer_user(db):
@@ -37,8 +40,9 @@ def customer_user(db):
         email=fake.email(),
         password="strong_password"
     )
+    user_with_role.email_verified = True
     user_with_role.role = UserRole.CUSTOMER
-    user_with_role.save(update_fields=["role"])
+    user_with_role.save(update_fields=["role","email_verified"])
 
     return user_with_role
 

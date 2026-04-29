@@ -164,14 +164,20 @@ CELERY_TASK_QUEUES = (
 CELERY_TASK_DEFAULT_QUEUE = "offers"
 
 CELERY_TASK_ROUTES = {
-    "src.apps.dealerships.tasks.*": {"queue": "suppliers"},
+    "src.apps.dealerships.tasks.purchase_task.*": {"queue": "suppliers"},
+    "src.apps.dealerships.tasks.supplier_task.*": {"queue": "analytics"},
 }
 
 CELERY_BEAT_SCHEDULE = {
     "purchase-cars-every-10-minutes": {
-        "task": "src.apps.dealerships.tasks",
+        "task": "src.apps.dealerships.tasks.purchase_task.purchase_cars_task",
         "schedule": crontab(minute="*/10"),
         "options": {"queue": "suppliers",}
+    },
+    "updating-the-best-prices-every-60-minutes": {
+        "task": "src.apps.dealerships.tasks.supplier_task.update_best_suppliers_task",
+        "schedule": crontab(minute=0),
+        "options": {"queue": "analytics",}
     },
 }
 

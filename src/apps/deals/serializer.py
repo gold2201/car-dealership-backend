@@ -69,6 +69,7 @@ class SupplierDealWriteSerializer(BaseDealWriteSerializer):
             "dealership",
             "car_model",
             "quantity",
+            "deal_date"
         )
 
 class SupplierDealReadSerializer(BaseDealReadSerializer):
