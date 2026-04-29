@@ -7,19 +7,19 @@ class TestDemandCalculations:
 
         result = calculate_demand_for_model(sold=30, stock=10, days=30)
 
-        assert result["daily_sales"] == 1
-        assert result["days_of_stock"] == 10
+        assert result["avg_daily_sales"] == 1
+        assert result["avg_days_of_stock"] == 10
 
     def test_demand_zero_sales(self):
         result = calculate_demand_for_model(sold=0, stock=10, days=30)
 
-        assert result["daily_sales"] == 0
-        assert result["days_of_stock"] == float("inf")
+        assert result["avg_daily_sales"] == 0
+        assert result["avg_days_of_stock"] == float("inf")
 
     def test_order_quantity_needed(self):
         demand_data = {
-            "daily_sales": 2,
-            "days_of_stock": 1
+            "avg_daily_sales": 2,
+            "avg_days_of_stock": 1
         }
 
         result = calculate_order_quantity(demand_data, stock=2)
@@ -28,8 +28,8 @@ class TestDemandCalculations:
 
     def test_order_quantity_not_needed(self):
         demand_data = {
-            "daily_sales": 0,
-            "days_of_stock": 20
+            "avg_daily_sales": 0,
+            "avg_days_of_stock": 20
         }
 
         result = calculate_order_quantity(demand_data, stock=20)

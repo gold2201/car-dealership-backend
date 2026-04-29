@@ -9,7 +9,7 @@ from django.utils import timezone
 from src.apps.catalog.models import CarModel, CarBrand, BodyType, EngineType
 from src.apps.customers.models import CustomerProfile
 from src.apps.dealerships.models import DealershipProfile, DealershipCarStock, DealershipPreferredCharacteristic
-from src.apps.deals.models import CustomerDeal
+from src.apps.deals.models import CustomerDeal, SupplierDeal
 from src.apps.promotions.models import Promotion
 from src.apps.suppliers.models import SupplierProfile, SupplierCarOffer
 from src.apps.users.models import UserRole
@@ -156,3 +156,16 @@ class PromotionFactory(factory.django.DjangoModelFactory):
 
     car_model = None
     car_brand = None
+
+class SupplierDealFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = SupplierDeal
+
+    supplier = factory.SubFactory(SupplierFactory)
+    dealership = factory.SubFactory(DealershipFactory)
+    car_model = factory.SubFactory(CarModelFactory)
+    quantity = 1
+    price_per_unit = 25000
+    total_amount = factory.LazyAttribute(lambda obj: obj.quantity * obj.price_per_unit)
+    status = SupplierDeal.Status.COMPLETED
+    deal_date = factory.LazyFunction(lambda: timezone.now().date() - timedelta(days=1))

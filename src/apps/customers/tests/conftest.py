@@ -1,6 +1,7 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 from django.contrib.auth import get_user_model
 from faker import Faker
@@ -8,6 +9,8 @@ from decimal import Decimal
 
 from src.apps.customers.models import CustomerProfile, Offer
 from src.apps.catalog.models import CarBrand, CarModel, EngineType, BodyType
+from src.apps.dealerships.models import DealershipProfile
+from src.apps.deals.models import CustomerDeal
 from src.apps.users.models import UserRole
 
 fake = Faker()
@@ -103,3 +106,155 @@ def customer_offer(customer_profile, car_model, offer_data):
     )
     offer.save()
     return offer
+
+@pytest.fixture
+def dealership_profile(db):
+    user = User.objects.create_user(
+        email=fake.email(),
+        password="strong_password"
+    )
+    user.role = UserRole.DEALERSHIP
+    user.save(update_fields=["role"])
+
+    profile = DealershipProfile.objects.create(
+        user=user,
+        name=fake.company()[:50],
+        location="US",
+        balance=Decimal("100000.00")
+    )
+    return profile
+
+
+@pytest.fixture
+def dealership_profile2(db):
+    user = User.objects.create_user(
+        email=fake.email(),
+        password="strong_password"
+    )
+    user.role = UserRole.DEALERSHIP
+    user.save(update_fields=["role"])
+
+    profile = DealershipProfile.objects.create(
+        user=user,
+        name=fake.company()[:50],
+        location="DE",
+        balance=Decimal("50000.00")
+    )
+    return profile
+
+
+@pytest.fixture
+def completed_customer_deal(customer_profile, dealership_profile, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile,
+        dealership=dealership_profile,
+        car_model=car_model,
+        quantity=2,
+        price_per_unit=Decimal("35000.00"),
+        total_amount=Decimal("70000.00"),
+        status=CustomerDeal.Status.COMPLETED,
+        deal_date=timezone.now().date()
+    )
+
+
+@pytest.fixture
+def pending_customer_deal(customer_profile, dealership_profile, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile,
+        dealership=dealership_profile,
+        car_model=car_model,
+        quantity=1,
+        price_per_unit=Decimal("40000.00"),
+        total_amount=Decimal("40000.00"),
+        status=CustomerDeal.Status.PENDING,
+        deal_date=timezone.now().date()
+    )
+
+
+@pytest.fixture
+def canceled_customer_deal(customer_profile, dealership_profile, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile,
+        dealership=dealership_profile,
+        car_model=car_model,
+        quantity=3,
+        price_per_unit=Decimal("30000.00"),
+        total_amount=Decimal("90000.00"),
+        status=CustomerDeal.Status.CANCELED,
+        deal_date=timezone.now().date()
+    )
+
+
+@pytest.fixture
+def old_customer_deal(customer_profile, dealership_profile, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile,
+        dealership=dealership_profile,
+        car_model=car_model,
+        quantity=1,
+        price_per_unit=Decimal("25000.00"),
+        total_amount=Decimal("25000.00"),
+        status=CustomerDeal.Status.COMPLETED,
+        deal_date=(timezone.now() - timedelta(days=45)).date()
+    )
+
+
+@pytest.fixture
+def second_deal_same_dealership(customer_profile, dealership_profile, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile,
+        dealership=dealership_profile,
+        car_model=car_model,
+        quantity=1,
+        price_per_unit=Decimal("45000.00"),
+        total_amount=Decimal("45000.00"),
+        status=CustomerDeal.Status.COMPLETED,
+        deal_date=timezone.now().date()
+    )
+
+
+@pytest.fixture
+def deal_with_other_dealership(customer_profile, dealership_profile2, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile,
+        dealership=dealership_profile2,
+        car_model=car_model,
+        quantity=1,
+        price_per_unit=Decimal("50000.00"),
+        total_amount=Decimal("50000.00"),
+        status=CustomerDeal.Status.COMPLETED,
+        deal_date=timezone.now().date()
+    )
+
+
+@pytest.fixture
+def customer_profile2(db):
+    user = User.objects.create_user(
+        email=fake.email(),
+        password="strong_password"
+    )
+    user.role = UserRole.CUSTOMER
+    user.save(update_fields=["role"])
+
+    profile = CustomerProfile.objects.create(
+        user=user,
+        first_name=fake.first_name(),
+        last_name=fake.last_name(),
+        phone_number="+19876543210",
+        balance=Decimal("50000.00")
+    )
+    return profile
+
+
+@pytest.fixture
+def other_customer_deal(customer_profile2, dealership_profile, car_model):
+    return CustomerDeal.objects.create(
+        customer=customer_profile2,
+        dealership=dealership_profile,
+        car_model=car_model,
+        quantity=10,
+        price_per_unit=Decimal("100000.00"),
+        total_amount=Decimal("1000000.00"),
+        status=CustomerDeal.Status.COMPLETED,
+        deal_date=timezone.now().date()
+    )
